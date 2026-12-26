@@ -34,6 +34,7 @@ boundary cannot erode quietly.
 | `crate/static/` | The page. Plain HTML, CSS, and JavaScript modules, served by Crate | nothing from the internet |
 | `crate/messages/` | English and Canadian French | |
 | `crate/factory.py` | Composition root: chooses the adapters and wires them together | everything |
+| `packaging/windows/` | The installers. They put `crate/` and a Python of its own on a computer, and change neither | |
 
 `make arch` also fails when a module needs a package that does not come with
 Python, or when a page refers to an address on the internet.
@@ -58,5 +59,7 @@ Python, or when a page refers to an address on the internet.
 | Guards | `tests/unit/scripts/` | instant | The checks catch what they are for |
 | Integration | `tests/integration/` | fast | The whole app against a simulated Plex server and a simulated player |
 | Pages | `scripts/check_app.py` | slower | The real page in Chromium, in both languages |
+| Installers | `packaging/windows/check_installer.py` | slower, on GitHub | Install, open, copy, update and remove on a Windows that has never seen Crate |
 
-Run the first five with `make verify`, and the pages with `make check-app`.
+Run the first five with `make verify`, and the pages with `make check-app`. The
+installers are checked on every pull request.

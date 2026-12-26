@@ -21,7 +21,12 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 - After an update, opening Crate again replaces the one that is still running.
 - `make check-app`: the pages in a real browser, with the keyboard, at 360 pixels,
   with 5,000 albums, and with names that try to be code.
-- A Start menu shortcut, `scripts/windows/crate-shortcut.ps1`.
+- Installers for 64-bit and 32-bit Windows. They bring their own Python and need no
+  administrator. An update keeps the sign-in, and a Crate that is copying is left
+  alone.
+- A tag on `main` publishes both installers with their notes and checksums.
+- For running Crate from its code: a Start menu shortcut,
+  `scripts/windows/crate-shortcut.ps1`.
 - Development guidelines, with the checks that enforce them: lint, architecture
   boundaries, English and French parity, unit and integration tests, and a
   dependency audit.

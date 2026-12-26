@@ -48,6 +48,25 @@ Crate reads these variables. They exist for tests and for trying things out:
 | `CRATE_CONVERT` | `server` keeps Crate from using ffmpeg on this computer |
 | `CRATE_WINDOW` | `none` starts Crate without opening a window |
 
+## The installers
+
+GitHub builds both on every pull request. They are at the bottom of the page of the
+workflow "Installers", ready to download. To build one yourself, you need Windows and
+[Inno Setup 7](https://jrsoftware.org/isdl.php):
+
+```powershell
+python packaging\windows\build.py 64-bit
+```
+
+The result is in `dist\`. `packaging\windows\check_installer.py` installs, opens,
+updates and removes it. Run that only on a computer without Crate.
+
+`packaging/windows/draw_background.py` draws the background again after a change to
+the drawing of the player.
+
+A newer Python means three changes: `PYTHON` and both checksums in `build.py`, and the
+version in `.github/workflows/installers.yml`.
+
 ## The simulated Plex server
 
 `tests/simulated_plex.py` repeats what is known about the real one, above all

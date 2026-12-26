@@ -23,7 +23,9 @@ unknown programs can be stopped by the virus protection.
 
 - **Electron or Tauri**: a hundred megabytes, or a build chain, for one window.
 - **A packaged .exe**: unsigned programs are what virus protection distrusts, and
-  each change would need a new build.
+  each change would need a new build. (Since [0006](0006-windows-installers.md) there
+  is an installer. It carries the Python of python.org unchanged, not an .exe of
+  Crate.)
 - **A native toolkit**: covers, colour washes and animations are what a browser
   engine is good at.
 
