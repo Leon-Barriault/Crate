@@ -257,19 +257,15 @@ def main(installer: Path) -> int:
         print("ok   it is removed, and the music stays")
 
         check(install(installer) == 0, "it cannot be installed again")
-        removal = subprocess.Popen(  # noqa: S603
-            [entry("UninstallString").strip('"'), "/SILENT", "/NORESTART"]
-        )
+        # This program ends before the question comes: it makes room for its own removal.
+        check(run(entry("UninstallString").strip('"'), "/SILENT") == 0, "the removal failed")
         until(lambda: press("Yes"), "it does not ask about the sign-in")
 
-        def has_ended() -> bool:
-            press("Yes")  # once more, in case Windows was not listening yet
-            return removal.poll() is not None
+        def is_forgotten() -> bool:
+            press("Yes")  # once more, in case Windows was not listening
+            return not REMEMBERED.exists() and not APP.exists()
 
-        until(has_ended, "the second removal does not end")
-        check(removal.returncode == 0, "the second removal failed")
-        until(lambda: not APP.exists(), f"left behind: {list(APP.rglob('*'))[:5]}", 30)
-        check(not REMEMBERED.exists(), "the sign-in is not forgotten")
+        until(is_forgotten, "the sign-in is not forgotten", 30)
         check(songs() == 32, "songs are missing on the player")
         print("ok   whoever says so is forgotten, and the music stays")
         plex.close()
