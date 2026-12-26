@@ -58,8 +58,8 @@ comme un lecteur (MTP) ne fonctionnent pas.
   passe.
 - La clé que Plex donne à Crate est chiffrée pour votre compte Windows.
 - Crate parle à Plex et à votre serveur, et à personne d’autre.
-- Crate supprime seulement les chansons que Crate a copiées. Tout le reste
-  demeure sur le baladeur.
+- De lui-même, Crate touche seulement aux chansons qu’il a copiées. Une autre
+  chanson est supprimée seulement quand vous appuyez sur sa corbeille et confirmez.
 
 ## Comment ce projet fonctionne
 

@@ -18,6 +18,7 @@ and used on more than one computer.
    player is back.
 3. Only paths in the record are ever deleted. A path that leads out of the music
    folder is ignored when the record is read, and refused when it is used.
+   [0005](0005-songs-that-crate-did-not-copy.md) adds what a person may ask for.
 4. A file that is not in the record is never overwritten. The new song gets a
    number.
 5. Songs are written one after the other, under their final name. Renaming could

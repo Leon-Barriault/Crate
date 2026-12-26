@@ -33,8 +33,7 @@ bibliothèque, un petit crochet indique qu’un album est sur le baladeur.
 
 Cliquez sur le baladeur dessiné pour voir tout ce qu’il contient : chaque album,
 ses chansons et la place qu’elles prennent. Triez par taille pour trouver ce qui
-prend le plus de place. Les chansons que vous avez copiées vous-même sont en bas.
-Crate n’y touche pas.
+prend le plus de place. Les chansons que Crate n’a pas copiées sont en bas.
 
 <!-- section: remove -->
 ## Retirer un album ou une chanson
@@ -46,8 +45,13 @@ corbeille à côté de la chanson. Crate demande une confirmation.
 Vous pouvez aussi le faire sur la page d’un album de la bibliothèque : pointez une
 chanson qui est sur le baladeur, et son crochet devient une corbeille.
 
-Seules les chansons que Crate a copiées peuvent être retirées. Elles restent sur
-votre serveur, et vous pouvez donc les copier de nouveau.
+Les chansons que Crate a copiées restent sur votre serveur. Vous pouvez donc les
+copier de nouveau.
+
+Les chansons que Crate n’a pas copiées ont aussi une corbeille, une par une ou pour
+un dossier entier. Crate ne peut pas les ramener, et Windows ne les garde pas dans
+sa corbeille. C’est pourquoi le bouton dit **Supprimer pour de bon**. Un fichier de
+paroles qui porte le même nom part avec sa chanson.
 
 <!-- section: format -->
 ## Choisir le format

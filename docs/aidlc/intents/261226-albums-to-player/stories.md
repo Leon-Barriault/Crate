@@ -84,16 +84,24 @@ so that there is room for the next one.
    free room and the albums Crate put there.
 2. Albums on the player are marked in the library.
 3. "Remove" asks once, and deletes only files that Crate wrote.
-4. What was already on the player is counted and never touched.
+4. What was already on the player is counted. By itself, Crate never touches it.
 5. "Eject" makes the player safe to unplug, or says what to do.
 
 Added at Gate 2, on Léon's request (2026-12-26, 10:22):
 
 6. A page shows every album and every song on the player, with their size. What
-   Crate did not copy is there too, and cannot be removed.
+   Crate did not copy is there too.
 7. A single song can be removed, on that page and on the page of its album.
 8. Songs that were copied or deleted in the Explorer are noticed when that page
    opens.
+
+Added as Bolt B2, by Léon's decision (2026-12-26, 10:55):
+
+9. A song that Crate did not copy can be deleted there, and so can all songs of a
+   folder. Crate asks each time. The button says that it is for good, and how many
+   songs it is about.
+10. Only songs that Crate found in the music folder can go this way. Lyrics go
+    along with their song. Everything else on the player stays.
 
 ### English and French copy
 

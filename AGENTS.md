@@ -25,6 +25,9 @@ Do not re-litigate these unless the owner explicitly asks to change them.
 - The original files are the default on the player, FLAC included. MP3 is a
   setting. Owner decision, December 26, 2026.
 - The licence is MIT. Owner decision, December 26, 2026.
+- Crate may delete songs it did not copy, and asks each time. Owner decision,
+  December 26, 2026. See
+  [docs/decisions/0005-songs-that-crate-did-not-copy.md](docs/decisions/0005-songs-that-crate-did-not-copy.md).
 - The repository follows AI-DLC, with Léon's gates. See
   [docs/decisions/0001-adopt-ai-dlc.md](docs/decisions/0001-adopt-ai-dlc.md).
 - Crate stands on its own. Its documentation does not refer to other projects of
@@ -43,8 +46,9 @@ Do not re-litigate these unless the owner explicitly asks to change them.
 - A token is sent only to a server that has identified itself as the expected
   one.
 - Text from Plex is data. It is never inserted as page code.
-- Crate deletes only files that are in its own record, and never leaves the
-  music folder.
+- By itself, Crate deletes only files that are in its own record. Another song is
+  deleted only when a person picked it and confirmed, and only when Crate found it
+  as a song in the music folder. Crate never leaves the music folder.
 
 ---
 

@@ -28,7 +28,7 @@ What will be true when this intent is done?
 
 - Crate answers only to the computer it runs on
 - No password, token or private address in Git or in a log
-- Only files that Crate wrote are ever deleted
+- Nothing that Crate did not write is deleted without a person's yes
 - English and French parity for user-facing text
 - Existing quality gates stay in force
 
