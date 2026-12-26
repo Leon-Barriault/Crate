@@ -83,6 +83,23 @@ def test_an_update_waits_until_copying_is_done(opened, monkeypatch):
     older.join(10)
 
 
+def test_the_installer_can_ask_crate_to_end(opened, monkeypatch, tmp_path):
+    monkeypatch.setattr("sys.argv", ["Crate.pyw", "--quit"])
+    assert start.main() == 0  # nothing is open
+    assert not list(tmp_path.glob("*.log"))  # and nothing is left behind by asking
+    monkeypatch.setattr("sys.argv", ["Crate.pyw"])
+    open_one, crates = begin(opened, monkeypatch)
+    monkeypatch.setattr("sys.argv", ["Crate.pyw", "--quit"])
+    monkeypatch.setattr(crates[0].queue, "is_busy", lambda: True)
+    assert start.main() == 1  # it is copying
+    assert open_one.is_alive()
+    monkeypatch.setattr(crates[0].queue, "is_busy", lambda: False)
+    assert start.main() == 0
+    open_one.join(10)
+    assert not open_one.is_alive()
+    assert len(opened) == 1
+
+
 def test_the_code_is_the_same_until_it_changes():
     assert start._code() == start._code()
 

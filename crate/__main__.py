@@ -1,4 +1,8 @@
-"""Start Crate, or bring back the one that is already running."""
+"""Start Crate, or bring back the one that is already running.
+
+With --quit it asks the one that is running to end, and says whether it did. The
+installer needs that, because Windows does not replace files that are in use.
+"""
 
 from __future__ import annotations
 
@@ -26,10 +30,12 @@ def main() -> int:
         window.say("Crate", "Python 3.12+")
         return 1
     home = data_folder()
-    home.mkdir(parents=True, exist_ok=True)
-    _write_log(home / "crate.log")
     running = home / "running.json"
     older = _already_running(running)
+    if "--quit" in sys.argv[1:]:
+        return 0 if not older or _makes_room(older, running) else 1
+    home.mkdir(parents=True, exist_ok=True)
+    _write_log(home / "crate.log")
     if older and (_note(running).get("code") == _code() or not _makes_room(older, running)):
         window.open_window(older)
         return 0
