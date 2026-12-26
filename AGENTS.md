@@ -48,11 +48,15 @@ Do not re-litigate these unless the owner explicitly asks to change them.
 
 ## 4. Validation gates
 
-Run this before considering a change complete:
+Run these before considering a change complete:
 
 ```bash
 make verify
+make check-app     # when crate/static/, crate/api/ or crate/messages/ changed
 ```
+
+A change to Plex or to the player also needs the matching lines of
+[docs/release-readiness.md](docs/release-readiness.md), with the real ones.
 
 ---
 
@@ -66,10 +70,32 @@ simulated server in the tests repeats this behavior.
   unless the request names an MP3 target in `X-Plex-Client-Profile-Extra`.
 - An MP3 file arrives without its ID3 tag, so it is smaller than the size in the
   library, and it has no name and no cover.
+- A conversion has no length. Count the seconds to know whether it is complete.
+- Only a single song says its sample rate. The list of songs does not.
+- The account lists addresses that do not answer from here, and an address can
+  belong to another device today.
 
 ---
 
-## 6. Working method and branch policy
+## 6. Traps already sprung
+
+- An album on its way is in the record too. Show it once.
+- `keyed()` keeps elements between two drawings. Give each row a `paint()` and
+  change texts in place, or a button is replaced under the finger.
+- An invisible element still catches clicks. The size of an album lies on top of
+  its remove button.
+- A page that is served with `script-src 'self'` cannot run
+  `page.wait_for_function` with a text. Ask with `evaluate` in a loop.
+- `concurrent.futures.TimeoutError` and a socket timeout are the same class. Use
+  `wait()` to ask whether a song is ready.
+- The player can come back between two lines of code. `Player` says that a player
+  is here only after its record was read.
+- On Windows, opening a hidden file for writing fails. The record is written
+  under another name and then moved.
+
+---
+
+## 7. Working method and branch policy
 
 TDD and clean architecture are the default. Prefer small, conventional commits.
 Do not start or leave unrelated work while CI is red.

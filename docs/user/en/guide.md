@@ -1,0 +1,74 @@
+# Using Crate
+
+<!-- section: start -->
+## The first time
+
+1. Plug in your MP3 player.
+2. Open **Crate** from the Start menu.
+3. Press **Sign in with Plex**. Your browser opens. Sign in there.
+4. Go back to the Crate window. Your albums are there.
+
+You do this only once. If you have more than one music library, Crate asks which
+one to show.
+
+<!-- section: copy -->
+## Copy an album
+
+Point at a cover and press the round button. You can also drag the cover onto the
+player, or open the album and press **Copy to player**.
+
+To copy one song, open the album, point at the song, and press the small button
+at the end of the line.
+
+The display of the drawn player shows the album that is being copied. You can add
+more albums while it works. They wait in line.
+
+<!-- section: see -->
+## See what is on the player
+
+The right side shows the room that is left and the albums that Crate copied. In
+the library, a small check mark means that an album is on the player.
+
+Songs that you copied yourself are counted at the bottom. Crate leaves them
+alone.
+
+<!-- section: remove -->
+## Remove an album
+
+Point at the album on the right and press the bin. Crate asks once. Only the songs
+that Crate copied are deleted.
+
+<!-- section: format -->
+## Choose the format
+
+Crate copies the original files. If your player does not play them, open the
+settings and choose **MP3, 320 kbps**. Then copy the album again. The new songs
+replace the old ones.
+
+<!-- section: unplug -->
+## Unplug the player
+
+Wait until the display shows the room that is left. Then press **Eject**, and
+unplug the player.
+
+If the player is unplugged too early, plug it back in. Crate goes on where it
+stopped.
+
+<!-- section: trouble -->
+## When something goes wrong
+
+**The player does not appear.** Windows has to show it as a drive in the File
+Explorer. Some players ask on their own screen what they should do. Choose "USB
+storage" or "MSC", not "MTP".
+
+**The server does not answer.** The computer with Plex must be on, and Plex must
+run. Crate tries again by itself.
+
+**The player does not play the songs.** Choose MP3 in the settings, and copy the
+album again.
+
+**A song was not copied.** The line on the right says which song, and why. Press
+the round arrow to try again.
+
+**Something else.** Crate writes what happened in this file:
+`%LOCALAPPDATA%\Crate\crate.log`. It holds no password and no key.

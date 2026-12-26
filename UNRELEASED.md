@@ -9,6 +9,17 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Added
 
+- Sign in with Plex once. Crate finds the server at its best address and shows the
+  albums, and still finds it at home when the internet is down.
+- Browse by cover, sort, and search albums, artists and songs without accents.
+- Copy an album or a song to the player, with its names and a small cover. The
+  original files are the default. MP3 at 320 or 192 kbps is a setting.
+- See the albums and the room left on the player, remove an album, and eject.
+- A copy goes on after the player was unplugged. Half a song never stays behind.
+- English and Canadian French, on the page and in the guides.
+- `make check-app`: the pages in a real browser, with the keyboard, at 360 pixels,
+  with 5,000 albums, and with names that try to be code.
+- A Start menu shortcut, `scripts/windows/crate-shortcut.ps1`.
 - The development guidelines of Kids Galaxy Projector, with the checks that
   enforce them: lint, architecture boundaries, English and French parity, unit
   and integration tests, and a dependency audit.

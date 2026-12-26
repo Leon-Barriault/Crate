@@ -1,0 +1,76 @@
+# Utiliser Crate
+
+<!-- section: start -->
+## La première fois
+
+1. Branchez votre baladeur MP3.
+2. Ouvrez **Crate** dans le menu Démarrer.
+3. Appuyez sur **Se connecter avec Plex**. Votre navigateur s’ouvre.
+   Connectez-vous dans cette page.
+4. Revenez à la fenêtre de Crate. Vos albums sont là.
+
+Vous faites cela une seule fois. Si vous avez plus d’une bibliothèque de musique,
+Crate demande laquelle montrer.
+
+<!-- section: copy -->
+## Copier un album
+
+Pointez une pochette et appuyez sur le bouton rond. Vous pouvez aussi glisser la
+pochette sur le baladeur, ou ouvrir l’album et appuyer sur **Copier sur le
+baladeur**.
+
+Pour copier une seule chanson, ouvrez l’album, pointez la chanson et appuyez sur
+le petit bouton au bout de la ligne.
+
+L’écran du baladeur dessiné montre l’album en cours de copie. Vous pouvez ajouter
+d’autres albums pendant ce temps. Ils attendent leur tour.
+
+<!-- section: see -->
+## Voir ce qui est sur le baladeur
+
+Le côté droit montre la place qui reste et les albums que Crate a copiés. Dans la
+bibliothèque, un petit crochet indique qu’un album est sur le baladeur.
+
+Les chansons que vous avez copiées vous-même sont comptées en bas. Crate n’y touche
+pas.
+
+<!-- section: remove -->
+## Retirer un album
+
+Pointez l’album à droite et appuyez sur la corbeille. Crate demande une
+confirmation. Seules les chansons que Crate a copiées sont supprimées.
+
+<!-- section: format -->
+## Choisir le format
+
+Crate copie les fichiers originaux. Si votre baladeur ne les joue pas, ouvrez les
+réglages et choisissez **MP3, 320 kbit/s**. Copiez ensuite l’album de nouveau. Les
+nouvelles chansons remplacent les anciennes.
+
+<!-- section: unplug -->
+## Débrancher le baladeur
+
+Attendez que l’écran montre la place qui reste. Appuyez alors sur **Éjecter**, puis
+débranchez le baladeur.
+
+Si le baladeur est débranché trop tôt, rebranchez-le. Crate reprend là où il s’est
+arrêté.
+
+<!-- section: trouble -->
+## Quand quelque chose ne va pas
+
+**Le baladeur n’apparaît pas.** Windows doit le montrer comme un lecteur dans
+l’Explorateur de fichiers. Certains baladeurs demandent quoi faire sur leur propre
+écran. Choisissez « Stockage USB » ou « MSC », et non « MTP ».
+
+**Le serveur ne répond pas.** L’ordinateur où se trouve Plex doit être allumé, et
+Plex doit fonctionner. Crate réessaie tout seul.
+
+**Le baladeur ne joue pas les chansons.** Choisissez MP3 dans les réglages, puis
+copiez l’album de nouveau.
+
+**Une chanson n’a pas été copiée.** La ligne à droite dit laquelle et pourquoi.
+Appuyez sur la flèche ronde pour réessayer.
+
+**Autre chose.** Crate note ce qui s’est passé dans ce fichier :
+`%LOCALAPPDATA%\Crate\crate.log`. Il ne contient ni mot de passe ni clé.
