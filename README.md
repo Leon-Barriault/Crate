@@ -10,26 +10,38 @@ in the right order, with its names and its cover.
 
 ## What you need
 
-- Windows 10 or 11, with [Python](https://www.python.org/downloads/) 3.12 or
-  newer. Nothing else has to be installed.
+- A computer with Windows 10 or 11.
 - A Plex server with a music library.
 - An MP3 player that Windows shows as a drive.
 
 ## Install
 
-1. Get the code: `git clone https://github.com/Leon-Barriault/Crate.git`, or
-   **Code**, **Download ZIP** on GitHub.
-2. In that folder, run:
+1. Download the installer from the
+   [Releases page](https://github.com/Leon-Barriault/Crate/releases). The one that
+   ends with **64-bit** is for nearly every computer. The other one is for an old
+   computer with 32-bit Windows 10.
+2. Open it, and press **Install**. It needs no administrator and nothing else.
+3. Crate opens. From now on it is in the Start menu.
 
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\windows\crate-shortcut.ps1
-   ```
+Windows may say that it protected your PC, because Crate is not signed yet. Choose
+**More info**, then **Run anyway**.
 
-3. Open **Crate** from the Start menu.
+To update, open a newer installer. To remove Crate, use the list of installed apps in
+the settings of Windows. The [guide](docs/user/en/guide.md) explains the rest in plain
+words.
 
-The [guide](docs/user/en/guide.md) explains the rest in plain words.
+### From the code
 
-To update, run `git pull` in that folder and open Crate again.
+With [Python](https://www.python.org/downloads/) 3.12 or newer, Crate also runs from
+its own folder:
+
+```powershell
+git clone https://github.com/Leon-Barriault/Crate.git
+cd Crate
+powershell -ExecutionPolicy Bypass -File scripts\windows\crate-shortcut.ps1
+```
+
+This puts Crate in the Start menu. To update, run `git pull` and open Crate again.
 
 ## What it does
 

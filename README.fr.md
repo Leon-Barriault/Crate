@@ -10,26 +10,40 @@ baladeur : dans le bon ordre, avec ses titres et sa pochette.
 
 ## Ce qu’il vous faut
 
-- Windows 10 ou 11, avec [Python](https://www.python.org/downloads/) 3.12 ou plus
-  récent. Rien d’autre à installer.
+- Un ordinateur avec Windows 10 ou 11.
 - Un serveur Plex avec une bibliothèque de musique.
 - Un baladeur MP3 que Windows montre comme un lecteur.
 
 ## Installer
 
-1. Obtenez le code : `git clone https://github.com/Leon-Barriault/Crate.git`, ou
-   **Code**, **Download ZIP** sur GitHub.
-2. Dans ce dossier, exécutez :
+1. Téléchargez le programme d’installation dans la
+   [page des versions](https://github.com/Leon-Barriault/Crate/releases). Celui qui se
+   termine par **64-bit** convient à presque tous les ordinateurs. L’autre est pour un
+   vieil ordinateur avec Windows 10 en 32 bits.
+2. Ouvrez-le et appuyez sur **Installer**. Il ne faut ni administrateur ni autre
+   programme.
+3. Crate s’ouvre. Vous le trouvez ensuite dans le menu Démarrer.
 
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\windows\crate-shortcut.ps1
-   ```
+Windows peut dire qu’il a protégé votre ordinateur, parce que Crate n’est pas encore
+signé. Choisissez **Informations complémentaires**, puis **Exécuter quand même**.
 
-3. Ouvrez **Crate** dans le menu Démarrer.
+Pour mettre à jour, ouvrez un programme d’installation plus récent. Pour retirer Crate,
+utilisez la liste des applications installées dans les paramètres de Windows. Le
+[guide](docs/user/fr/guide.md) explique le reste avec des mots simples.
 
-Le [guide](docs/user/fr/guide.md) explique le reste avec des mots simples.
+### À partir du code
 
-Pour mettre à jour, exécutez `git pull` dans ce dossier et ouvrez Crate de nouveau.
+Avec [Python](https://www.python.org/downloads/) 3.12 ou plus récent, Crate fonctionne
+aussi dans son propre dossier :
+
+```powershell
+git clone https://github.com/Leon-Barriault/Crate.git
+cd Crate
+powershell -ExecutionPolicy Bypass -File scripts\windows\crate-shortcut.ps1
+```
+
+Cela met Crate dans le menu Démarrer. Pour mettre à jour, exécutez `git pull` et ouvrez
+Crate de nouveau.
 
 ## Ce que Crate fait
 

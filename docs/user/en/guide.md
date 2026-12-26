@@ -61,6 +61,16 @@ unplug the player.
 If the player is unplugged too early, plug it back in. Crate goes on where it
 stopped.
 
+<!-- section: update -->
+## Update or remove Crate
+
+Open a newer installer to update. Your sign-in and your settings stay. When Crate is
+copying, the installer waits until it is done.
+
+To remove Crate, open the settings of Windows, choose **Apps**, **Installed apps**,
+and remove **Crate** there. It asks whether this computer should also forget your Plex
+sign-in. The music on your player stays.
+
 <!-- section: trouble -->
 ## When something goes wrong
 
@@ -76,6 +86,10 @@ album again.
 
 **A song was not copied.** The line on the right says which song, and why. Press
 the round arrow to try again.
+
+**Windows says that it protected your PC.** Crate is not signed yet, so Windows does
+not know who made it. Choose **More info**, then **Run anyway**. Download Crate only
+from its own page on GitHub.
 
 **Something else.** Crate writes what happened in this file:
 `%LOCALAPPDATA%\Crate\crate.log`. It holds no password and no key.
