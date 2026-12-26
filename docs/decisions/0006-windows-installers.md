@@ -36,6 +36,9 @@ laptop, and too much for everyone else.
 
 - The installer itself is not signed, so Windows shows a warning. The README and the
   guide say what to do. A signature is the next step once there is a version to show.
+- Where Smart App Control is turned on, Windows blocks what is not signed, and
+  [has no exception for a single program](https://support.microsoft.com/windows/smart-app-control-faq-285ea03d-fa88-4d56-882e-6698afdb7003).
+  Those people cannot use Crate before it is signed.
 - Crate is responsible for the Python it brings. A security fix in Python means a new
   version of Crate.
 - Running Crate from its code keeps working. Both share the same settings, and each

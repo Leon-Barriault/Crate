@@ -91,5 +91,9 @@ the round arrow to try again.
 not know who made it. Choose **More info**, then **Run anyway**. Download Crate only
 from its own page on GitHub.
 
+**Windows blocks it, and there is no Run anyway.** Smart App Control is turned on. It
+lets no unsigned program through, and Crate is not signed yet. Leave that protection
+as it is, and use Crate on another computer.
+
 **Something else.** Crate writes what happened in this file:
 `%LOCALAPPDATA%\Crate\crate.log`. It holds no password and no key.

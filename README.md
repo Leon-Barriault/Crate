@@ -24,7 +24,8 @@ in the right order, with its names and its cover.
 3. Crate opens. From now on it is in the Start menu.
 
 Windows may say that it protected your PC, because Crate is not signed yet. Choose
-**More info**, then **Run anyway**.
+**More info**, then **Run anyway**. Where Smart App Control is turned on, Windows
+offers no such choice, and Crate cannot be used there yet.
 
 To update, open a newer installer. To remove Crate, use the list of installed apps in
 the settings of Windows. The [guide](docs/user/en/guide.md) explains the rest in plain

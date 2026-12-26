@@ -21,7 +21,7 @@ Approved artifacts:
 
 | Bolt | Pull request | Ready for Léon | Decision | Decided at | Notes |
 |---|---|---|---|---|---|
-| B1 | | | | | |
+| B1 | [#3](https://github.com/Leon-Barriault/Crate/pull/3) | 2026-12-26, 12:05 | | | |
 
 ## Release
 

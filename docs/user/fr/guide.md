@@ -96,5 +96,10 @@ Appuyez sur la flèche ronde pour réessayer.
 ne sait donc pas qui l’a fait. Choisissez **Informations complémentaires**, puis
 **Exécuter quand même**. Téléchargez Crate seulement depuis sa propre page sur GitHub.
 
+**Windows le bloque, sans offrir Exécuter quand même.** Le Contrôle intelligent des
+applications est activé. Il ne laisse passer aucun programme sans signature, et Crate
+n’est pas encore signé. Laissez cette protection comme elle est, et utilisez Crate sur
+un autre ordinateur.
+
 **Autre chose.** Crate note ce qui s’est passé dans ce fichier :
 `%LOCALAPPDATA%\Crate\crate.log`. Il ne contient ni mot de passe ni clé.

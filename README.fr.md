@@ -25,7 +25,9 @@ baladeur : dans le bon ordre, avec ses titres et sa pochette.
 3. Crate s’ouvre. Vous le trouvez ensuite dans le menu Démarrer.
 
 Windows peut dire qu’il a protégé votre ordinateur, parce que Crate n’est pas encore
-signé. Choisissez **Informations complémentaires**, puis **Exécuter quand même**.
+signé. Choisissez **Informations complémentaires**, puis **Exécuter quand même**. Là où
+le Contrôle intelligent des applications est activé, Windows n’offre pas ce choix, et
+Crate ne peut pas encore y être utilisé.
 
 Pour mettre à jour, ouvrez un programme d’installation plus récent. Pour retirer Crate,
 utilisez la liste des applications installées dans les paramètres de Windows. Le
