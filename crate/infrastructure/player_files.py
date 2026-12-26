@@ -14,7 +14,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from ..domain.errors import CrateError, NoRoom, PlayerAway, Stopped
-from ..domain.shelf import Shelf, is_safe
+from ..domain.shelf import OtherSong, Shelf, is_safe
 from ..ports import Drive, Progress, Stop
 from .sound.maker import LocalPiece
 
@@ -105,7 +105,7 @@ class PlayerDisk:
                         break  # not empty, or not there
                     folder = folder.parent
 
-    def others(self, drive: Drive, shelf: Shelf) -> tuple[int, int]:
+    def others(self, drive: Drive, shelf: Shelf) -> list[OtherSong]:
         with _talking_to(drive):
             music = _music(drive)
             ours = {
@@ -113,14 +113,14 @@ class PlayerDisk:
                 for album in shelf.albums.values()
                 for song in album.songs.values()
             }
-            count = size = 0
+            found = []
             for folder, _, files in os.walk(music):
                 for name in files:
                     path = Path(folder, name)
                     if path.suffix.lower() in SOUNDS and str(path).casefold() not in ours:
-                        count += 1
-                        size += path.stat().st_size
-            return count, size
+                        inside = path.relative_to(music).as_posix()
+                        found.append(OtherSong(inside, path.stat().st_size))
+            return sorted(found, key=lambda song: song.path.casefold().split("/"))
 
 
 def _music(drive: Drive) -> Path:

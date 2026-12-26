@@ -71,6 +71,12 @@ def test_only_files_of_the_page_are_served(quiet, path):
     assert raw(quiet, path=path, Cookie=quiet.cookie).status in {400, 404}
 
 
+def test_an_update_does_not_change_a_page_that_is_open(quiet, monkeypatch):
+    monkeypatch.setattr("crate.api.server.resources.files", None)
+    for path in ("/", "/static/app.js", "/messages/fr.json", "/static/fonts/figtree-latin.woff2"):
+        assert raw(quiet, path=path, Cookie=quiet.cookie).status == 200
+
+
 def test_a_wrong_request_gets_an_answer(quiet):
     json = {"Content-Type": "application/json", "Cookie": quiet.cookie}
     assert raw(quiet, "POST", "/api/copy", "{}", **json).status == 400

@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 from crate.domain.errors import NotSignedIn, PlayerAway, ServerAway, Stopped
 from crate.domain.music import Album, AlbumPage, Found, Library, Song, SoundFile
-from crate.domain.shelf import Shelf
+from crate.domain.shelf import OtherSong, Shelf
 from crate.ports import Drive, ServerCard, Ticket
 
 
@@ -221,7 +221,8 @@ class FakeFiles:
             disk.pop(path, None)
 
     def others(self, drive, shelf):
-        return (0, 0)
+        ours = {shelf.path(a, k) for a, album in shelf.albums.items() for k in album.songs}
+        return [OtherSong(p, len(text)) for p, text in self._disk(drive).items() if p not in ours]
 
 
 def drive(id="p1", free=50_000_000, total=100_000_000, letter="F:"):

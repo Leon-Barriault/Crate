@@ -2,7 +2,8 @@
 
 import { copy, progressOf } from "./copying.js";
 import { cover, h, icon, ring, write } from "./dom.js";
-import { attempt, get, jobOf, onPlayer, Refusal, state } from "./state.js";
+import { removal } from "./removal.js";
+import { attempt, busyJobs, get, jobOf, onPlayer, Refusal, state } from "./state.js";
 import { clock, count, duration, problem, size, t, timeLeft } from "./words.js";
 
 export function albumPage(key, songKey) {
@@ -154,6 +155,10 @@ function songRow(page, song, picture) {
     icon("copy"),
   );
   const mark = h("span.mark", {}, icon("check"), icon("alert"), progress, button);
+  const off = removal(song.title, () => {
+    const [album] = Object.entries(state.shelf).find(([, entry]) => entry.key === page.key) ?? [];
+    return attempt("remove", { album, songs: [song.key] });
+  });
   const row = h(
     "li.song",
     {},
@@ -161,6 +166,7 @@ function songRow(page, song, picture) {
     h("span.name", {}, h("b", {}, song.title), page.compilation && h("small", {}, song.artist)),
     h("span.time", {}, clock(song.seconds)),
     mark,
+    off,
   );
   row.song = song;
   row.paint = () => {
@@ -169,6 +175,8 @@ function songRow(page, song, picture) {
     let kind = there ? "there" : "";
     if (step && !there) kind = { waiting: "waiting", failed: "failed", done: "" }[step.state] ?? "copying";
     mark.dataset.state = kind;
+    off.hidden = kind !== "there" || !state.player.current;
+    off.paint("", busyJobs().some((job) => job.album.key === page.key));
     mark.title = { there: t("on_the_player"), waiting: t("state_waiting"), failed: problem(step?.error) }[kind] ?? "";
     if (kind === "copying") progress.fill(step.progress);
   };

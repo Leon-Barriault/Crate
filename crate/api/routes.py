@@ -39,10 +39,12 @@ class Routes:
         settings: Settings,
         news: Bulletin,
         open_page: Callable[[str], None],
+        leave: Callable[[], None],
         version: str,
     ) -> None:
         self._session, self._player, self._queue = session, player, queue
         self._settings, self._open_page, self._version = settings, open_page, version
+        self._end = leave
         self.news = news
         self._topics: dict[str, Callable[[], Any]] = {
             "status": self._status,
@@ -55,6 +57,7 @@ class Routes:
             "/api/library": lambda q: [present.album(a) for a in session.albums()],
             "/api/album": lambda q: present.album_page(session.album(_text(q, "key"))),
             "/api/search": lambda q: present.found(session.search(_text(q, "q"))),
+            "/api/contents": lambda q: present.contents(player),
             "/api/picture": self._picture,
         }
         self._posts: dict[str, Callable[[dict], Any]] = {
@@ -67,10 +70,12 @@ class Routes:
             "/api/copy": self._copy,
             "/api/cancel": lambda b: queue.cancel(_number(b, "job")),
             "/api/retry": lambda b: queue.retry(_number(b, "job")),
-            "/api/remove": lambda b: player.remove(_text(b, "album")),
+            "/api/remove": lambda b: player.remove(_text(b, "album"), _songs(b)),
+            "/api/look": lambda b: player.look_again(),
             "/api/player": lambda b: player.choose(_text(b, "id")),
             "/api/eject": lambda b: player.eject(),
             "/api/settings": self._change_settings,
+            "/api/leave": self._leave,
         }
 
     def topic(self, name: str) -> Any:
@@ -110,13 +115,14 @@ class Routes:
             raise CrateError("error_busy")
         self._session.sign_out()
 
+    def _leave(self, body: dict) -> None:
+        """Make room for a newer Crate."""
+        if self._queue.is_busy():
+            raise CrateError("error_busy")
+        self._end()
+
     def _copy(self, body: dict) -> dict:
-        songs = body.get("songs")
-        if songs is not None and not (
-            isinstance(songs, list) and all(isinstance(key, str) for key in songs)
-        ):
-            raise CrateError("error_not_found")
-        return {"job": self._queue.add(_text(body, "album"), songs).id}
+        return {"job": self._queue.add(_text(body, "album"), _songs(body)).id}
 
     def _change_settings(self, body: dict) -> None:
         if "format" in body:
@@ -131,6 +137,16 @@ def _text(values: dict, name: str) -> str:
     if not isinstance(value, str) or not value:
         raise CrateError("error_not_found")
     return value
+
+
+def _songs(values: dict) -> list[str] | None:
+    """Some songs of an album, or None for all of them."""
+    songs = values.get("songs")
+    if songs is None:
+        return None
+    if not isinstance(songs, list) or not all(isinstance(key, str) for key in songs):
+        raise CrateError("error_not_found")
+    return songs
 
 
 def _number(values: dict, name: str) -> int:

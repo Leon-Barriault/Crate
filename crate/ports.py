@@ -8,7 +8,7 @@ from typing import Any, Protocol
 
 from .domain.formats import Recipe
 from .domain.music import Album, AlbumPage, Found, Library, Song, Tags
-from .domain.shelf import Shelf
+from .domain.shelf import OtherSong, Shelf
 
 Progress = Callable[[float], None]  # from 0 to 1
 Stop = Callable[[], bool]  # True once the person pressed Cancel
@@ -110,8 +110,8 @@ class PlayerFiles(Protocol):
     def names(self, drive: Drive, folder: str) -> set[str]: ...
     def put(self, drive: Drive, piece: Piece, path: str, progress: Progress, stop: Stop) -> int: ...
     def remove(self, drive: Drive, paths: list[str]) -> None: ...
-    def others(self, drive: Drive, shelf: Shelf) -> tuple[int, int]:
-        """How many songs, and bytes, are not Crate's."""
+    def others(self, drive: Drive, shelf: Shelf) -> list[OtherSong]:
+        """The songs that are not Crate's."""
 
 
 class Settings(Protocol):

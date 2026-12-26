@@ -97,11 +97,49 @@ def drive(item: Drive) -> dict:
 
 
 def player(watched: Player) -> dict:
-    songs, size = watched.others
+    others = list(watched.others)
     return {
         "current": drive(watched.current) if watched.current else None,
         "all": [drive(d) for d in watched.plugged_in],
-        "others": {"songs": songs, "bytes": size},
+        "others": {"songs": len(others), "bytes": sum(song.size for song in others)},
+    }
+
+
+def contents(watched: Player) -> dict:
+    """Every song on the player. The songs of others are grouped by folder."""
+    folders: dict[str, list[dict]] = {}
+    for other in list(watched.others):
+        folder, _, name = other.path.rpartition("/")
+        title = name.rpartition(".")[0]
+        folders.setdefault(folder, []).append(
+            {"key": other.path, "title": title, "size": other.size}
+        )
+    return {
+        "albums": [
+            {
+                "id": album_id,
+                "key": album_id.partition("/")[2],
+                "title": entry.title,
+                "artist": entry.artist,
+                "cover": entry.cover,
+                "colors": entry.colors,
+                "size": entry.size,
+                "songs": [
+                    {
+                        "key": key,
+                        "title": s.title or s.file.rpartition(".")[0],
+                        "number": s.number,
+                        "size": s.size,
+                    }
+                    for key, s in entry.in_order()
+                ],
+            }
+            for album_id, entry in list(watched.shelf.albums.items())
+        ],
+        "others": [
+            {"folder": folder, "size": sum(s["size"] for s in songs), "songs": songs}
+            for folder, songs in folders.items()
+        ],
     }
 
 

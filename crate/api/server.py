@@ -58,6 +58,7 @@ class LocalServer(ThreadingHTTPServer):
 
     def __init__(self, port: int, key: str, routes: Routes) -> None:
         self.key, self.routes = key, routes
+        self.files = _files_of_the_page()
         self.pages = 0  # open windows
         self._pages_lock = threading.Lock()
         super().__init__(("127.0.0.1", port), _Handler)
@@ -74,6 +75,19 @@ class LocalServer(ThreadingHTTPServer):
     def count(self, change: int) -> None:
         with self._pages_lock:
             self.pages += change
+
+
+def _files_of_the_page() -> dict[str, bytes]:
+    """The page as it is now. An update must not change a Crate that is running."""
+    found = {}
+    waiting = [(name, resources.files("crate") / name) for name in ("static", "messages")]
+    while waiting:
+        name, place = waiting.pop()
+        if place.is_dir():
+            waiting += [(f"{name}/{child.name}", child) for child in place.iterdir()]
+        else:
+            found[name] = place.read_bytes()
+    return found
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -185,19 +199,15 @@ class _Handler(BaseHTTPRequestHandler):
         self._json(self.server.routes.post(path, body))
 
     def _file(self, name: str) -> None:
-        file = resources.files("crate")
-        for part in name.split("/"):
-            if part in {"", ".", ".."} or "\\" in part or ":" in part:
-                raise CrateError("error_not_found")
-            file = file / part
-        if not file.is_file():
+        data = self.server.files.get(name)
+        if data is None:
             self._send(HTTPStatus.NOT_FOUND, b"", "text/plain")
             return
         kind = mimetypes.guess_type(name)[0] or "application/octet-stream"
         if kind.startswith("text/") or kind == "application/json":
             kind += "; charset=utf-8"
         cache = "max-age=31536000, immutable" if name.endswith(".woff2") else "no-cache"
-        self._send(200, file.read_bytes(), kind, cache)
+        self._send(200, data, kind, cache)
 
     def _events(self) -> None:
         """Tell the page what changed, until it is closed."""

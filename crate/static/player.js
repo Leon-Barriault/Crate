@@ -2,6 +2,7 @@
 
 import { copy } from "./copying.js";
 import { cover, h, icon, keyed, write } from "./dom.js";
+import { asking } from "./removal.js";
 import { attempt, busyJobs, justDone, state } from "./state.js";
 import { compare, count, problem, size, t, timeLeft } from "./words.js";
 
@@ -49,11 +50,13 @@ export function playerPanel() {
   const jobsPart = h("section", { hidden: true }, jobsTitle, jobs);
   const albums = h("div.list");
   const albumCount = h("span");
-  const albumsPart = h("section", {}, h("h2", {}, t("on_the_player"), albumCount), albums);
-  const rest = h("p.rest");
+  const all = h("a", { href: "#/player" }, t("on_the_player"), albumCount, icon("forward"));
+  const albumsPart = h("section", {}, h("h2", {}, all), albums);
+  const rest = h("a.rest", { href: "#/player" });
+  const inside = h("a.inside", {}, drawing);
   const alone = h("div.alone", {}, h("b", {}, t("plug_in")), h("p", {}, t("plug_in_help")));
   const here = h("div.here", {}, h("div.who", {}, name, letter, choice, eject), space, free);
-  const sheet = h("div.sheet", {}, drawing, alone, here, jobsPart, albumsPart, rest);
+  const sheet = h("div.sheet", {}, inside, alone, here, jobsPart, albumsPart, rest);
 
   const mini = h("span.mini", {}, h("span.window"), h("i"));
   const dockTitle = h("b");
@@ -88,7 +91,7 @@ export function playerPanel() {
   });
 
   function paint() {
-    const { current, all, others } = state.player;
+    const { current, all: drives, others } = state.player;
     const busy = busyJobs();
     const active = busy.find((job) => job.state !== "queued") ?? busy[0];
     const shelf = Object.entries(state.shelf).sort(([, a], [, b]) => compare(a.artist, b.artist) || compare(a.title, b.title));
@@ -99,13 +102,19 @@ export function playerPanel() {
     side.classList.toggle("unplugged", !current);
     alone.hidden = Boolean(current);
     here.hidden = !current;
+    if (current) {
+      inside.href = "#/player";
+      inside.title = inside.ariaLabel = t("see_player");
+    } else {
+      for (const name of ["href", "title", "aria-label"]) inside.removeAttribute(name);
+    }
     albumsPart.hidden = !current;
     if (current) {
       write(name, nameOf(current));
       write(letter, current.letter);
-      choice.hidden = all.length < 2;
+      choice.hidden = drives.length < 2;
       letter.hidden = !choice.hidden;
-      keyed(choice, all, (d) => d.id, (d) => h("option", { value: d.id }), (option, d) => write(option, d.letter));
+      keyed(choice, drives, (d) => d.id, (d) => h("option", { value: d.id }), (option, d) => write(option, d.letter));
       choice.value = current.id;
       const ours = shelf.reduce((sum, [, album]) => sum + album.size, 0);
       const coming = busy.reduce((sum, job) => sum + job.bytes, 0);
@@ -224,21 +233,15 @@ function shelfRow([id, album]) {
   const yes = h("button.text.sure", { type: "button" }, t("remove"));
   const no = h("button.text", { type: "button" }, t("keep"));
   const question = h("div.question", { hidden: true }, h("span", {}, t("remove_question")), yes, no);
-  const usual = h("a.what", { href: `#/album/${encodeURIComponent(album.key)}` }, h("b", {}, album.title), artist);
+  const usual = h("a.what", { href: `#/player/${encodeURIComponent(id)}` }, h("b", {}, album.title), artist);
   const tools = h("span.tools", {}, amount, remove);
   const row = h("div.row", {}, cover(album.cover, album.colors, 96), usual, question, tools);
-  const ask = (asking) => {
-    question.hidden = !asking;
-    usual.hidden = tools.hidden = asking;
-    (asking ? no : remove).focus();
-  };
+  const ask = asking(question, [usual, tools], no, remove);
   remove.addEventListener("click", () => ask(true));
   no.addEventListener("click", () => ask(false));
   row.addEventListener("focusout", (event) => {
     // Looking elsewhere is not a yes.
-    if (question.hidden || row.contains(event.relatedTarget)) return;
-    question.hidden = true;
-    usual.hidden = tools.hidden = false;
+    if (!question.hidden && !row.contains(event.relatedTarget)) ask(false, false);
   });
   yes.addEventListener("click", async () => {
     yes.disabled = true;

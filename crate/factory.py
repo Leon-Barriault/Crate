@@ -8,7 +8,6 @@ import platform
 import secrets
 import sys
 import threading
-import time
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -48,6 +47,7 @@ class Crate:
     player: Player
     queue: CopyQueue
     news: Bulletin
+    leaving: threading.Event
 
     @property
     def address(self) -> str:
@@ -63,8 +63,7 @@ class Crate:
     def run(self) -> None:
         """Watch the drives until the window is closed and nothing is copied."""
         alone = 0
-        while alone < LEAVE_AFTER:
-            time.sleep(LOOK_EVERY)
+        while alone < LEAVE_AFTER and not self.leaving.wait(LOOK_EVERY):
             try:
                 self.player.look()
             except Exception:
@@ -97,13 +96,16 @@ def build(home: Path, port: int = PORT) -> Crate:
     converter = None if os.environ.get("CRATE_CONVERT") == "server" else ffmpeg.find()
     workshop = Workshop(home / "work", converter)
     queue = CopyQueue(session, player, files, workshop, settings, news)
-    routes = Routes(session, player, queue, settings, news, window.open_page, __version__)
+    leaving = threading.Event()
+    routes = Routes(
+        session, player, queue, settings, news, window.open_page, leaving.set, __version__
+    )
     key = secrets.token_urlsafe(32)
     try:
         server = LocalServer(port, key, routes)
     except OSError:
         server = LocalServer(0, key, routes)  # someone else has the usual address
-    return Crate(server, session, player, queue, news)
+    return Crate(server, session, player, queue, news, leaving)
 
 
 def _drives() -> Drives:

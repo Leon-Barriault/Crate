@@ -5,7 +5,7 @@ import pytest
 from crate.application.player import Player
 from crate.domain.errors import CrateError, PlayerAway
 from crate.domain.music import Album
-from crate.domain.shelf import Shelf, ShelfAlbum, ShelfSong
+from crate.domain.shelf import OtherSong, Shelf, ShelfAlbum, ShelfSong
 from tests.fakes import FakeDrives, FakeFiles, FakeNews, FakeSettings, at_once, drive
 
 
@@ -98,6 +98,67 @@ def test_removing_an_album_leaves_the_files_of_others():
     player.remove("s/1")
     assert files.disks["p1"] == {"Band/Album/mine.mp3": "mine"}
     assert files.records["p1"]["albums"] == {}
+
+
+def with_two_songs(files):
+    with_album(files)
+    songs = files.records["p1"]["albums"]["s/1"]["songs"]
+    songs["12"] = songs["11"] | {"file": "02 B.flac"}
+    files.disks["p1"]["Band/Album/02 B.flac"] = "B"
+
+
+def test_one_song_can_be_removed():
+    player, _, files = world(drive())
+    with_two_songs(files)
+    player.look()
+    player.remove("s/1", ["11"])
+    assert sorted(files.disks["p1"]) == ["Band/Album/02 B.flac", "Band/Album/mine.mp3"]
+    assert list(files.records["p1"]["albums"]["s/1"]["songs"]) == ["12"]
+    player.remove("s/1", ["12"])
+    assert files.records["p1"]["albums"] == {}
+
+
+@pytest.mark.parametrize("songs", [[], ["99"], ["11", "99"]])
+def test_a_song_that_is_not_there_cannot_be_removed(songs):
+    player, _, files = world(drive())
+    with_two_songs(files)
+    player.look()
+    with pytest.raises(CrateError, match="error_not_found"):
+        player.remove("s/1", songs)
+    assert len(files.disks["p1"]) == 3
+
+
+def test_songs_of_others_are_known_by_name():
+    player, _, files = world(drive())
+    with_album(files)
+    player.look()
+    assert player.others == [OtherSong("Band/Album/mine.mp3", 4)]
+
+
+def test_looking_again_finds_what_came_and_went_without_crate():
+    player, _, files = world(drive())
+    with_two_songs(files)
+    player.look()
+    del files.disks["p1"]["Band/Album/01 A.flac"]
+    files.disks["p1"]["new.mp3"] = "new"
+    player.look_again()
+    assert list(player.shelf.albums["s/1"].songs) == ["12"]
+    assert [song.path for song in player.others] == ["Band/Album/mine.mp3", "new.mp3"]
+    assert player._news.told[-2:] == ["shelf", "player"]
+
+
+def test_looking_again_waits_while_songs_arrive():
+    player, drives, files = world(drive())
+    with_two_songs(files)
+    player.look()
+    player.busy = lambda: True
+    del files.disks["p1"]["Band/Album/01 A.flac"]
+    player.look_again()
+    assert len(player.shelf.albums["s/1"].songs) == 2
+    drives.drives = []
+    player.busy = lambda: False
+    player.look_again()  # it was pulled out a moment ago
+    assert len(player.shelf.albums["s/1"].songs) == 2
 
 
 def test_an_album_that_is_being_copied_cannot_be_removed():

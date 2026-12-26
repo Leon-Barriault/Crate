@@ -1,6 +1,7 @@
 // The page of Crate: which part is shown, and when it is drawn again.
 
 import { albumPage } from "./album.js";
+import { contentsPage } from "./contents.js";
 import { h, icon, write } from "./dom.js";
 import { door } from "./door.js";
 import { artistPage, libraryPage, searchPage } from "./library.js";
@@ -110,6 +111,7 @@ function route() {
   if (kind === "artist" && values[0]) return ["artist", () => artistPage(values[0])];
   if (kind === "search" && values[0]) return ["search", () => searchPage(values.join("/"))];
   if (kind === "artists") return ["artists", () => libraryPage("artists")];
+  if (kind === "player") return ["player", () => contentsPage(values.join("/"))];
   return ["albums", () => libraryPage("albums")];
 }
 

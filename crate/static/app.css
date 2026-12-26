@@ -740,8 +740,161 @@ h1:focus {
   opacity: 1;
 }
 
+/* A song that is on the player: the check makes room for a bin. */
+.song .time {
+  grid-area: 1 / 3;
+}
+.song .mark {
+  grid-area: 1 / 4;
+}
+.song .held-tools {
+  grid-area: 1 / 4;
+  grid-template-columns: 28px;
+}
+.song .held-tools .icon-button {
+  width: 28px;
+  height: 28px;
+  opacity: 0;
+}
+.song .held-tools .icon-button .icon {
+  width: 18px;
+  height: 18px;
+}
+.song:hover .held-tools .icon-button:enabled,
+.song .held-tools .icon-button:focus-visible {
+  opacity: 1;
+}
+.song:is(:hover, :has(.held-tools .icon-button:focus-visible)) .mark:has(+ .held-tools:not([hidden]) .icon-button:enabled) > .icon {
+  visibility: hidden;
+}
+.song .held-tools:has(> .held-question:not([hidden])) {
+  grid-area: 1 / 3 / auto / -1;
+}
+.song:has(.held-question:not([hidden])) :is(.time, .mark) {
+  visibility: hidden;
+}
+
+/* ---- everything on the player */
+
+.contents .tabs {
+  align-items: flex-end;
+}
+.contents h1 {
+  font-size: 25px;
+  font-weight: 760;
+  line-height: 1.25;
+  letter-spacing: -0.022em;
+}
+.contents .tabs p {
+  min-height: 1.4em;
+  color: var(--soft);
+}
+.contents .scroll {
+  padding-top: 8px;
+}
+.held-row,
+.held-song {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  margin: 0 -10px;
+  padding: 0 10px;
+  border-radius: 8px;
+}
+.held-row:hover,
+.held-song:hover {
+  background: var(--hover);
+}
+.held-open {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto 18px;
+  gap: 14px;
+  align-items: center;
+  padding: 8px 0;
+  text-align: left;
+}
+.held-open .cover {
+  border-radius: 5px;
+}
+.held-open > .icon {
+  width: 18px;
+  height: 18px;
+  color: var(--soft);
+}
+.held-open[aria-expanded="true"] > .icon {
+  rotate: 180deg;
+}
+.held-open .cover > .icon {
+  width: 24px;
+  height: 24px;
+  color: var(--soft);
+  stroke-width: 1.5;
+}
+.held-open .what:hover b {
+  text-decoration: none;
+}
+.held-count,
+.held-tools em {
+  color: var(--soft);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.held-tools {
+  display: grid;
+  grid-template-columns: 72px 36px;
+  align-items: center;
+  justify-items: end;
+}
+.held-tools:has(> .held-question:not([hidden])) {
+  display: block;
+}
+.held-question {
+  display: flex;
+  gap: 20px;
+  padding-right: 8px;
+}
+.held-songs {
+  list-style: none;
+}
+.held-song {
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  min-height: 40px;
+}
+.held-song .n {
+  display: grid;
+  justify-content: end;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+.held-song .n:has(.icon) {
+  justify-content: center;
+  color: var(--soft);
+}
+.held-song b {
+  overflow: hidden;
+  font-weight: 560;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.held-songs + .text {
+  display: inline-block;
+  margin: 2px 0 14px 62px;
+}
+.contents .part p {
+  padding: 9px 0 5px;
+  color: var(--soft);
+}
+
 /* ---- the player */
 
+.inside {
+  display: block;
+}
+.inside[href]:hover .body {
+  filter: brightness(1.06);
+}
 .side {
   position: relative;
   display: flex;
@@ -1029,7 +1182,11 @@ h1:focus {
   font-size: 13px;
 }
 .rest {
+  display: block;
   padding-top: 10px;
+}
+.rest:hover {
+  color: var(--text);
 }
 .side h2 {
   display: flex;
@@ -1040,9 +1197,26 @@ h1:focus {
   font-size: 13.5px;
   font-weight: 680;
 }
+.side h2 a {
+  display: flex;
+  flex: 1;
+  align-items: center;
+}
+.side h2 a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
 .side h2 span {
+  margin-left: auto;
   color: var(--soft);
   font-weight: 450;
+}
+.side h2 .icon {
+  width: 16px;
+  height: 16px;
+  margin: 0 -3px 0 3px;
+  color: var(--soft);
 }
 .row {
   display: grid;
@@ -1479,6 +1653,23 @@ h1:focus {
   .song {
     gap: 10px;
   }
+  .held-count {
+    display: none;
+  }
+  .held-open {
+    grid-template-columns: 44px minmax(0, 1fr) 18px;
+    gap: 11px;
+  }
+  .held-song {
+    grid-template-columns: 22px minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .held-tools {
+    grid-template-columns: 58px 32px;
+  }
+  .held-songs + .text {
+    margin-left: 32px;
+  }
 }
 /* Fingers cannot hover. */
 @media (hover: none) {
@@ -1494,6 +1685,7 @@ h1:focus {
     height: 20px;
   }
   .one,
+  .song .held-tools .icon-button:enabled,
   .tools em + .icon-button {
     opacity: 1;
   }

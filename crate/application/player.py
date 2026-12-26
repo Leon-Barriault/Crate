@@ -8,7 +8,7 @@ from collections.abc import Callable
 
 from ..domain.errors import CrateError, PlayerAway
 from ..domain.music import Album
-from ..domain.shelf import Shelf, ShelfAlbum, ShelfSong
+from ..domain.shelf import OtherSong, Shelf, ShelfAlbum, ShelfSong
 from ..ports import Drive, Drives, News, PlayerFiles, Settings
 from .session import in_background
 
@@ -32,7 +32,7 @@ class Player:
         self._seen: list[Drive] = []
         self._current: Drive | None = None
         self.shelf = Shelf()
-        self.others = (0, 0)
+        self.others: list[OtherSong] = []
         self.busy: Callable[[], bool] = lambda: False
         self.busy_with: Callable[[str], bool] = lambda album_id: False
 
@@ -88,7 +88,7 @@ class Player:
         together with an empty record, because it would write that record back.
         """
         self._current = None
-        self.shelf, self.others = Shelf(), (0, 0)
+        self.shelf, self.others = Shelf(), []
         if drive is None:
             return
         try:
@@ -97,7 +97,7 @@ class Player:
         except PlayerAway:
             return
         self.shelf, self._current = shelf, drive
-        self._run(lambda: self._count_others(drive, shelf))
+        self._run(lambda: self._find_others(drive, shelf))
 
     def _repair(self, drive: Drive, shelf: Shelf) -> None:
         """Make the record match the player: half songs go, deleted ones too."""
@@ -113,14 +113,35 @@ class Player:
         if shelf.to_dict() != before:
             self._files.save(drive, shelf)
 
-    def _count_others(self, drive: Drive, shelf: Shelf) -> None:
+    def _find_others(self, drive: Drive, shelf: Shelf) -> None:
         try:
             others = self._files.others(drive, shelf)
-        except PlayerAway:
+        except CrateError:
             return
-        if self._current and self._current.id == drive.id:
+        if self._current and self._current.id == drive.id and others != self.others:
             self.others = others
             self._news.tell("player")
+
+    def look_again(self) -> None:
+        """Read the player once more. Files come and go without Crate too."""
+        drive = self._current
+        if drive is not None:
+            self._run(lambda: self._read_again(drive))
+
+    def _read_again(self, drive: Drive) -> None:
+        with self._lock:
+            # While songs arrive, the record is ahead of what can be seen.
+            if self._current is None or self._current.id != drive.id or self.busy():
+                return
+            before = self.shelf.to_dict()
+            try:
+                self._repair(drive, self.shelf)
+            except CrateError:
+                return
+            changed = self.shelf.to_dict() != before
+        if changed:
+            self._news.tell("shelf")
+        self._find_others(drive, self.shelf)
 
     # ---- changing it
 
@@ -161,8 +182,8 @@ class Player:
             raise PlayerAway
         self._files.save(self._current, self.shelf)
 
-    def remove(self, album_id: str) -> None:
-        """Take an album off. Only files that Crate wrote are deleted."""
+    def remove(self, album_id: str, songs: list[str] | None = None) -> None:
+        """Take an album off, or some songs of it. Only files that Crate wrote are deleted."""
         with self._lock:
             drive, album = self._current, self.shelf.albums.get(album_id)
             if drive is None:
@@ -171,8 +192,12 @@ class Player:
                 raise CrateError("error_not_found")
             if self.busy_with(album_id):
                 raise CrateError("error_busy")
-            self._files.remove(drive, [f"{album.folder}/{s.file}" for s in album.songs.values()])
-            del self.shelf.albums[album_id]
+            keys = list(album.songs) if songs is None else songs
+            if not keys or any(key not in album.songs for key in keys):
+                raise CrateError("error_not_found")
+            self._files.remove(drive, [f"{album.folder}/{album.songs[key].file}" for key in keys])
+            for key in keys:
+                self.shelf.forget(album_id, key)
             self.save()
         self._news.tell("shelf")
         self.look()

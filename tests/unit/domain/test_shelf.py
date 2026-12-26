@@ -54,3 +54,24 @@ def test_a_song_that_points_outside_is_ignored():
     data = shelf().to_dict()
     data["albums"]["s/1"]["songs"]["11"]["file"] = "../../important.doc"
     assert list(Shelf.from_dict(data).albums["s/1"].songs) == ["12"]
+
+
+@pytest.mark.parametrize(
+    ("file", "title", "number"),
+    [
+        ("07 Vent.flac", "Vent", "7"),
+        ("2-07 Vent.flac", "Vent", "2-7"),
+        ("07 7 Years.flac", "7 Years", "7"),
+        ("99 Luftballons.flac", "99 Luftballons", ""),
+        ("Vent.flac", "Vent", ""),
+        ("01 Été.flac", "", "1"),
+    ],
+)
+def test_a_song_knows_its_number(file, title, number):
+    assert ShelfSong(file, 1, "original", title).number == number
+
+
+def test_songs_are_listed_as_the_player_lists_them():
+    album = shelf().albums["s/1"]
+    album.songs["10"] = ShelfSong("00 Intro.flac", 1, "original", "Intro")
+    assert [key for key, _ in album.in_order()] == ["10", "11", "12"]

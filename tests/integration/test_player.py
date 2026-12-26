@@ -43,6 +43,41 @@ def test_removing_an_album_leaves_the_rest(page, player):
     assert left == [".crate.json", "All Rise.mp3", "Halden Radio"]
 
 
+def test_everything_on_the_player_can_be_seen(page, player):
+    (player / "Music" / "Old Tapes").mkdir()
+    (player / "Music" / "Old Tapes" / "Side A.mp3").write_bytes(b"1234")
+    page.copy("110", ["11003", "11001"])
+    page.post("look")
+    page.wait(lambda: page.topic("player")["others"] == {"songs": 2, "bytes": 18})
+    inside = page.get("contents")
+    (album,) = inside["albums"]
+    assert (album["title"], album["artist"], album["key"]) == (
+        "Grande marée",
+        "Les Goélands",
+        "110",
+    )
+    assert [(s["number"], s["title"]) for s in album["songs"]] == [
+        ("1", "Marnage"),
+        ("3", "Cap au nord"),
+    ]
+    assert album["size"] == sum(s["size"] for s in album["songs"]) > 0
+    loose, tapes = sorted(inside["others"], key=lambda group: group["folder"])
+    assert [(s["key"], s["title"]) for s in loose["songs"]] == [("All Rise.mp3", "All Rise")]
+    assert (tapes["folder"], tapes["size"]) == ("Old Tapes", 4)
+
+
+def test_one_song_can_be_removed(page, player, plex):
+    page.copy("110", ["11001", "11002"])
+    (album_id,) = page.topic("shelf")
+    plex.away = True  # the server is not needed for this
+    assert page.post("remove", album=album_id, songs=["11001"]) == {}
+    assert page.topic("shelf")[album_id]["songs"] == {"11002": "original"}
+    left = sorted(p.name for p in (player / "Music").rglob("*") if p.is_file())
+    assert left == [".crate.json", "02 L’heure bleue.flac", "All Rise.mp3"]
+    assert page.post("remove", album=album_id, songs="11002")["key"] == "error_not_found"
+    assert page.post("remove", album=album_id, songs=["11001"])["key"] == "error_not_found"
+
+
 def test_a_forged_record_cannot_delete_other_files(page, player, tmp_path):
     precious = tmp_path / "precious.flac"
     precious.write_bytes(b"mine")

@@ -39,6 +39,54 @@ def test_a_second_start_brings_back_the_first_window(opened, monkeypatch, tmp_pa
     assert not running.exists()
 
 
+def begin(opened, monkeypatch):
+    """A Crate that runs in the background, as an older version would."""
+    monkeypatch.setattr(factory, "LOOK_EVERY", 0.05)
+    monkeypatch.setattr(factory, "LEAVE_AFTER", 200)
+    crates = []
+    real = start.build
+    monkeypatch.setattr(start, "build", lambda home: crates.append(real(home)) or crates[-1])
+    older = threading.Thread(target=start.main)
+    older.start()
+    for _ in range(200):
+        if opened:
+            break
+        threading.Event().wait(0.02)
+    return older, crates
+
+
+def test_after_an_update_the_new_crate_takes_over(opened, monkeypatch, tmp_path):
+    older, crates = begin(opened, monkeypatch)
+    monkeypatch.setattr(start, "_code", lambda: "newer")
+    newer = threading.Thread(target=start.main)
+    newer.start()
+    older.join(10)
+    assert not older.is_alive()
+    for _ in range(200):
+        if len(opened) == 2:
+            break
+        threading.Event().wait(0.02)
+    assert opened[0] != opened[1]
+    assert json.loads((tmp_path / "running.json").read_text())["address"] == opened[1]
+    crates[1].leaving.set()
+    newer.join(10)
+    assert not (tmp_path / "running.json").exists()
+
+
+def test_an_update_waits_until_copying_is_done(opened, monkeypatch):
+    older, crates = begin(opened, monkeypatch)
+    monkeypatch.setattr(start, "_code", lambda: "newer")
+    monkeypatch.setattr(crates[0].queue, "is_busy", lambda: True)
+    assert start.main() == 0
+    assert opened == [opened[0]] * 2
+    crates[0].leaving.set()
+    older.join(10)
+
+
+def test_the_code_is_the_same_until_it_changes():
+    assert start._code() == start._code()
+
+
 @pytest.mark.parametrize(
     "text",
     [

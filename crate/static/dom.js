@@ -36,6 +36,9 @@ const SHAPES = {
   remove: ["M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"],
   again: ["M19 12a7 7 0 1 1-2.2-5.1", "M19 4v4h-4"],
   alert: ["M12 7v6M12 16.6v.2", "M3.5 12a8.5 8.5 0 1 0 17 0 8.5 8.5 0 1 0-17 0"],
+  forward: ["m9 5 7 7-7 7"],
+  folder: ["M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"],
+  note: ["M9.5 17.5V6l9-2v11.5", "M4.5 17.5a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0M13.5 15.5a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0"],
   record: ["M3.5 12a8.5 8.5 0 1 0 17 0 8.5 8.5 0 1 0-17 0", "M10 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0"],
 };
 
@@ -71,21 +74,23 @@ export function ring() {
 
 /** Make the children match the items, and keep the elements that stay. */
 export function keyed(parent, items, keyOf, create, update) {
-  const old = new Map([...parent.children].map((child) => [child.dataset.key, child]));
+  const wanted = new Set(items.map((item) => String(keyOf(item))));
+  // Those that leave go first. Moving the others around them would take the
+  // focus away from the person who is in the middle of the list.
+  for (const child of [...parent.children]) if (!wanted.has(child.dataset.key)) child.remove();
+  const there = new Map([...parent.children].map((child) => [child.dataset.key, child]));
   let place = parent.firstElementChild;
   for (const item of items) {
     const key = String(keyOf(item));
-    let element = old.get(key);
+    let element = there.get(key);
     if (!element) {
       element = create(item);
       element.dataset.key = key;
     }
-    old.delete(key);
     if (element === place) place = place.nextElementSibling;
     else parent.insertBefore(element, place);
     update?.(element, item);
   }
-  old.forEach((element) => element.remove());
 }
 
 /** Change a text only when it is different, so that nothing is read twice. */

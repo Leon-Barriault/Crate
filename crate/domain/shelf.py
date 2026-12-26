@@ -6,9 +6,11 @@ belongs to someone else.
 
 from __future__ import annotations
 
+import re
 from dataclasses import asdict, dataclass, field
 
 VERSION = 1
+_NUMBER = re.compile(r"(?:(\d+)-)?(\d+) ")
 
 
 @dataclass
@@ -17,6 +19,23 @@ class ShelfSong:
     size: int
     format: str
     title: str = ""
+
+    @property
+    def number(self) -> str:
+        """'7', or '2-7' on the second disc. Empty for a song without one."""
+        found = _NUMBER.match(self.file)
+        if not found or self.title.startswith(found[0]):  # "99 Luftballons" has none
+            return ""
+        disc, number = found.groups()
+        return f"{disc}-{int(number)}" if disc else str(int(number))
+
+
+@dataclass(frozen=True)
+class OtherSong:
+    """A song on the player that Crate did not put there."""
+
+    path: str  # below the music folder, with forward slashes
+    size: int
 
 
 @dataclass
@@ -33,6 +52,10 @@ class ShelfAlbum:
     @property
     def size(self) -> int:
         return sum(song.size for song in self.songs.values())
+
+    def in_order(self) -> list[tuple[str, ShelfSong]]:
+        """The songs as the player lists them: by the name of the file."""
+        return sorted(self.songs.items(), key=lambda item: item[1].file.casefold())
 
 
 def is_safe(path: str) -> bool:

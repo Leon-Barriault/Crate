@@ -145,6 +145,74 @@ def an_album_can_be_dragged_and_removed(browser: Browser) -> None:
     world.close()
 
 
+def everything_on_the_player_can_be_seen_and_removed(browser: Browser) -> None:
+    world = World(browser)
+    music = world.player / "Music"
+    (music / "Old Tapes").mkdir()
+    (music / "Old Tapes" / "Side A.mp3").write_bytes(b"1" * 3_000_000)
+    page = world.sign_in().page
+    for album in ("110", "120"):
+        world.crate.queue.add(album)
+    world.until(lambda: page.locator(".side .row em").count() == 2)
+    page.locator(".side .inside").click()
+    albums = page.locator(".held", has=page.locator(".held-tools > .icon-button"))
+    world.until(lambda: albums.count() == 2)
+    others = page.locator(".part .held")
+    check(others.locator(".what b").inner_text() == "Old Tapes", "songs of others are not shown")
+    check(not others.locator("button.icon-button").count(), "songs of others can be removed")
+
+    tide = page.locator(".held", has_text="Grande marée").first
+    tide.locator(".held-open").click()
+    song = tide.locator(".held-song", has_text="Cap au nord")
+    song.locator(".icon-button").click()
+    page.locator(".held-open").last.focus()  # looking elsewhere is not a yes
+    check(song.locator("em").is_visible(), "the question stays although nobody answers")
+    song.locator(".icon-button").click()
+    world.picture("everything-on-the-player")
+    song.locator(".sure").click()
+    world.until(lambda: not song.count())
+    left = sorted(p.name for p in (music / "Les Goélands").rglob("*.flac"))
+    check(len(left) == 8 and "03 Cap au nord.flac" not in left, f"the wrong songs are left: {left}")
+    check(tide.locator(".held-count").inner_text() == "8 songs", "the number of songs is old")
+
+    # The keyboard goes on with the next song.
+    world.until(lambda: page.evaluate("document.activeElement.ariaLabel") == "Remove: Sel")
+    page.keyboard.press("Enter")
+    page.keyboard.press("Shift+Tab")
+    page.keyboard.press("Enter")
+    world.until(lambda: tide.locator(".held-song").count() == 7)
+
+    # The same, on the page of the album.
+    tide.locator(".held-songs + .text").click()
+    row = page.locator(".song", has_text="Marnage")
+    row.hover()
+    row.locator(".held-tools .icon-button").click()
+    row.locator(".sure").click()
+    row.locator('.mark[data-state=""]').wait_for(state="attached")
+    check(page.locator(".act b").inner_text() == "Copy the other 3 songs", "the button is wrong")
+
+    page.locator(".side .row", has_text="Grande marée").locator("a").click()
+    songs = page.locator(".held-song", has_text="Sel")
+    page.locator('.held-open[aria-expanded="true"]').wait_for()
+    check(not songs.count(), "a removed song came back")
+    tide.locator(".held-row .icon-button").click()
+    tide.locator(".held-row .sure").click()
+    world.until(lambda: albums.count() == 1)
+    check((music / "Old Tapes" / "Side A.mp3").exists(), "a song of others is gone")
+    check(not (music / "Les Goélands").exists(), "an empty folder is left")
+
+    # Songs that are copied or deleted in the Explorer meanwhile.
+    (music / "Side B.mp3").write_bytes(b"1" * 2_000_000)
+    world.go("#/")
+    world.go("#/player")
+    page.locator(".held-song", has_text="Side B").wait_for()
+    world.player.rename(world.player.with_name("away"))
+    world.look()
+    page.locator(".empty", has_text="Plug in your MP3 player").wait_for()
+    check(world.trouble == [], str(world.trouble))
+    world.close()
+
+
 def the_keyboard_is_enough(browser: Browser) -> None:
     world = World(browser)
     page = world.page
@@ -207,6 +275,13 @@ def french_leaves_no_english_behind(browser: Browser) -> None:
     for address in ("#/artists", "#/artist/artist-halden-radio", "#/album/210", "#/search/moon"):
         world.go(address)
         leftovers(address)
+    (world.player / "Music" / "Côté A.mp3").write_bytes(b"1")
+    world.crate.queue.add("110")
+    world.until(lambda: not world.crate.queue.is_busy())
+    world.go("#/player")
+    page.locator(".held-open").click()
+    page.locator(".held-song .icon-button").first.click()
+    leftovers("everything on the player")
     page.locator('.icon-button[title="Réglages"]').click()
     leftovers("the settings")
     world.picture("settings-fr")
@@ -247,6 +322,15 @@ def a_small_window_shows_everything(browser: Browser) -> None:
         page.locator(".act").click()
         page.locator(".act[data-state=there]").wait_for()
         fits("an album on the player")
+        (world.player / "Music" / f"{'Long name ' * 9}.mp3").write_bytes(b"1")
+        world.go("#/player")
+        page.locator(".held-open").first.click()
+        page.locator(".held-song .icon-button").first.click()
+        page.locator(".held-song", has_text="Long name").wait_for()
+        fits("everything on the player")
+        world.picture(f"small-player-{language[:2]}")
+        world.go("#/album/170")
+        page.locator(".act[data-state=there]").wait_for()
         world.picture(f"small-{language[:2]}")
         page.locator(".dock").click()
         page.locator(".sheet:visible").wait_for()
@@ -289,6 +373,12 @@ def a_name_is_never_code(browser: Browser) -> None:
     world.go("#/album/100")
     page.locator(".act").click()
     page.locator(".act[data-state=there]").wait_for()
+    if os.name != "nt":  # Windows has no such file names
+        (world.player / "Music" / f"{nasty}.mp3").write_bytes(b"1")
+    world.go("#/player")
+    page.locator(".held-open").first.click()
+    page.locator(".held-song").first.wait_for()
+    world.page.wait_for_timeout(300)
     check(page.title() == "Crate", "a name ran as code")
     check(not page.locator('img[src="x"]').count(), "a name became part of the page")
     world.close()
@@ -341,6 +431,7 @@ def with_reduced_motion_nothing_moves(browser: Browser) -> None:
 CHECKS = [
     one_press_puts_an_album_on_the_player,
     an_album_can_be_dragged_and_removed,
+    everything_on_the_player_can_be_seen_and_removed,
     the_keyboard_is_enough,
     french_leaves_no_english_behind,
     a_small_window_shows_everything,
