@@ -1,17 +1,17 @@
 <#
 .SYNOPSIS
-Takes a picture of the installer in both languages.
+Takes a picture of the installer: in English, in French, and while it installs.
 
 .DESCRIPTION
-Opens the installer without installing anything, takes a picture of the screen,
-and closes it again: first in English, then in French. GitHub keeps the picture,
-so that a person can look at the texts without a clean Windows at hand.
+For a computer that GitHub lends. It opens the installer in both languages and
+closes it again. Then it installs Crate, to see the progress, and removes it. GitHub
+keeps the picture, so that a person can look at it without a clean Windows at hand.
 
 .PARAMETER Installer
 The installer to open.
 
 .PARAMETER Picture
-The picture to write: English on the left, French on the right.
+The picture to write: English, French, and the progress, from left to right.
 #>
 param(
     [Parameter(Mandatory)][string]$Installer,
@@ -21,21 +21,42 @@ param(
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 New-Item -ItemType Directory -Force -Path (Split-Path -Parent $Picture) | Out-Null
-
 $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-$both = New-Object System.Drawing.Bitmap (2 * $screen.Width), $screen.Height
-$canvas = [System.Drawing.Graphics]::FromImage($both)
-$left = 0
+
+function Get-Screen {
+    $image = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+    $canvas = [System.Drawing.Graphics]::FromImage($image)
+    $canvas.CopyFromScreen($screen.X, $screen.Y, 0, 0, $screen.Size)
+    $canvas.Dispose()
+    $image
+}
+
+$pictures = @()
 foreach ($language in 'en', 'fr') {
     $before = @(Get-Process | ForEach-Object { $_.Id })
     Start-Process -FilePath $Installer -ArgumentList "/LANG=$language"
     Start-Sleep -Seconds 6
-    $canvas.CopyFromScreen($screen.X, $screen.Y, $left, 0, $screen.Size)
-    $left += $screen.Width
+    $pictures += Get-Screen
     # The installer runs from a temporary copy of itself. Both are new since then.
     Get-Process |
         Where-Object { $before -notcontains $_.Id -and $_.ProcessName -like 'Crate-Setup*' } |
         Stop-Process -Force
     Start-Sleep -Seconds 1
 }
-$both.Save([System.IO.Path]::GetFullPath((Join-Path (Get-Location) $Picture)))
+
+# "Silent" shows the progress and nothing else. The best moment is in the middle.
+$setup = Start-Process -FilePath $Installer -PassThru -ArgumentList '/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/LANG=fr'
+$moments = @()
+while (-not $setup.HasExited -and $moments.Count -lt 60) {
+    $moments += Get-Screen
+    Start-Sleep -Milliseconds 100
+}
+$pictures += $moments[[math]::Floor($moments.Count * 0.6)]
+Start-Process -Wait -FilePath "$env:LOCALAPPDATA\Programs\Crate\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES'
+
+$all = New-Object System.Drawing.Bitmap ($pictures.Count * $screen.Width), $screen.Height
+$canvas = [System.Drawing.Graphics]::FromImage($all)
+for ($i = 0; $i -lt $pictures.Count; $i++) {
+    $canvas.DrawImageUnscaled($pictures[$i], $i * $screen.Width, 0)
+}
+$all.Save([System.IO.Path]::GetFullPath((Join-Path (Get-Location) $Picture)))
