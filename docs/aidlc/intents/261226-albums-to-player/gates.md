@@ -33,7 +33,7 @@ Approved artifacts:
 |---|---|---|---|---|---|
 | B1 | [#1](https://github.com/Leon-Barriault/Crate/pull/1) | 2026-12-26, 10:19 | request changes | 2026-12-26, 10:22 | Léon signed in and copied songs with the real server and player. He asked to see everything on the player and to remove single songs too. Added to story 4. |
 | B1, second round | [#1](https://github.com/Leon-Barriault/Crate/pull/1) | 2026-12-26, 10:40 | approve | 2026-12-26, 10:55 | Merge into `main`. Léon also decided that Crate may delete songs it did not copy, asking each time. That becomes Bolt B2, with its own pull request. |
-| B2 | | | | | |
+| B2 | [#2](https://github.com/Leon-Barriault/Crate/pull/2) | 2026-12-26, 11:07 | approve | 2026-12-26, 12:15 | Merge into `main`. Deleting a song on the real player is still to be tried, with the installed version. |
 
 ## Release
 
