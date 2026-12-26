@@ -115,6 +115,8 @@ simulated server in the tests repeats this behavior.
   programs. `PROGRAMW6432` names the other one.
 - The Python inside the installer looks only where its `._pth` file says. It ignores
   `PYTHONPATH` and the folder of the script.
+- A test that waits for "two songs are done" can miss that moment on a slow computer.
+  Wait for "at least two", and let the simulated server be slow meanwhile.
 - GitHub runs a step with `bash -e` and without `pipefail`. In `script | tee file`, a
   script that fails goes unnoticed.
 - Some libraries install a stray package called `tests`. Without

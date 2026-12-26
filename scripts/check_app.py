@@ -109,7 +109,7 @@ def one_press_puts_an_album_on_the_player(browser: Browser) -> None:
     world = World(browser)
     world.picture("first-visit")
     page = world.sign_in().page
-    world.plex.bytes_per_second = 350_000
+    world.plex.bytes_per_second = 150_000
     world.go("#/album/110")
     page.locator(".act[data-state=ready]").click()
     page.locator(".screen[data-show=busy] img").wait_for()

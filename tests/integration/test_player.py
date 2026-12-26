@@ -5,6 +5,8 @@ import os
 
 from crate.domain.shelf import Shelf
 
+SLOW = 300_000  # bytes per second. An album then takes longer than any hiccup of the computer.
+
 
 def record(player):
     return json.loads((player / "Music" / ".crate.json").read_text(encoding="utf-8"))
@@ -128,9 +130,9 @@ def test_a_forged_record_cannot_delete_other_files(page, player, tmp_path):
 
 
 def test_a_player_that_is_pulled_out_gets_the_rest_later(page, player, plex):
-    plex.bytes_per_second = 900_000
+    plex.bytes_per_second = SLOW
     page.post("copy", album="100")
-    page.wait(lambda: page.topic("jobs") and page.topic("jobs")[0]["done"] == 2)
+    page.wait(lambda: page.topic("jobs") and page.topic("jobs")[0]["done"] >= 2)
     away = player.with_name("away")
     os.rename(player, away)
     look(page)
@@ -150,7 +152,7 @@ def test_a_player_that_is_pulled_out_gets_the_rest_later(page, player, plex):
 
 
 def test_cancel_leaves_whole_songs(page, player, plex):
-    plex.bytes_per_second = 900_000
+    plex.bytes_per_second = SLOW
     job = page.post("copy", album="100")["job"]
     page.wait(lambda: page.topic("jobs")[0]["done"] >= 1)
     page.post("cancel", job=job)
