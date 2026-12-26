@@ -5,7 +5,7 @@ Profile: feature
 
 | Bolt | Units | Size (hours) | Branch | Verification |
 |---|---|---|---|---|
-| B1 | U1 to U5 | 1.5 | `feat/windows-installers` | All tests with 32-bit and 64-bit Python; both installers on a clean Windows: install, open, update, remove |
+| B1 | U1 to U5 | 1 | `feat/windows-installers` | All tests with 32-bit and 64-bit Python; both installers on a clean Windows: install, open, update, remove |
 
 Sizes are building time. They do not include CI, or Léon's checks.
 

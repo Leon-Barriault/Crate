@@ -6,11 +6,11 @@ Times are America/Toronto.
 ## Gate 1: Inception
 
 - Ready for Léon: 2026-12-26, 11:16
-- Decision:
-- Decided at:
-- Notes:
+- Decision: approve
+- Decided at: 2026-12-26, 11:17
+- Notes: both kinds, and no signature in the first version.
 
-Artifacts to approve:
+Approved artifacts:
 
 - intent.md
 - stories.md
