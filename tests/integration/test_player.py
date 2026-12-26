@@ -78,6 +78,34 @@ def test_one_song_can_be_removed(page, player, plex):
     assert page.post("remove", album=album_id, songs=["11001"])["key"] == "error_not_found"
 
 
+def test_songs_of_others_can_be_deleted_one_by_one_or_by_folder(page, player, tmp_path):
+    music = player / "Music"
+    (music / "Old Tapes").mkdir()
+    for name in ("Side A.mp3", "Side B.mp3", "Side A.lrc", "Side B.lrc"):
+        (music / "Old Tapes" / name).write_bytes(b"1")
+    (music / "Old Tapes" / "photo.jpg").write_bytes(b"1")
+    (tmp_path / "precious.mp3").write_bytes(b"mine")
+    page.copy("110", ["11001"])
+    page.post("look")
+    page.wait(lambda: page.topic("player")["others"]["songs"] == 3)
+    ours = "Les Goélands/Grande marée/01 Marnage.flac"
+    for songs in (
+        ["../../precious.mp3"],
+        [ours],
+        ["Old Tapes/photo.jpg"],
+        [],
+        None,
+        "All Rise.mp3",
+    ):
+        assert page.post("remove-others", songs=songs)["key"] == "error_not_found", songs
+    assert page.post("remove-others", songs=["All Rise.mp3"]) == {}
+    assert page.post("remove-others", songs=["Old Tapes/Side A.mp3", "Old Tapes/Side B.mp3"]) == {}
+    left = sorted(p.relative_to(music).as_posix() for p in music.rglob("*") if p.is_file())
+    assert left == [".crate.json", ours, "Old Tapes/photo.jpg"]
+    assert page.topic("player")["others"] == {"songs": 0, "bytes": 0}
+    assert (tmp_path / "precious.mp3").exists()
+
+
 def test_a_forged_record_cannot_delete_other_files(page, player, tmp_path):
     precious = tmp_path / "precious.flac"
     precious.write_bytes(b"mine")

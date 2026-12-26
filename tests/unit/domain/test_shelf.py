@@ -2,7 +2,14 @@
 
 import pytest
 
-from crate.domain.shelf import Shelf, ShelfAlbum, ShelfSong, is_safe
+from crate.domain.shelf import (
+    FoundSong,
+    Shelf,
+    ShelfAlbum,
+    ShelfSong,
+    is_safe,
+    lyrics_without_a_song,
+)
 
 
 def shelf():
@@ -75,3 +82,17 @@ def test_songs_are_listed_as_the_player_lists_them():
     album = shelf().albums["s/1"]
     album.songs["10"] = ShelfSong("00 Intro.flac", 1, "original", "Intro")
     assert [key for key, _ in album.in_order()] == ["10", "11", "12"]
+
+
+def test_what_is_not_in_the_record_belongs_to_someone_else():
+    record = shelf()
+    record.unfinished = "Band/Album/03 C.flac"
+    ours = ["band/album/01 a.FLAC", "Band/Album/02 B.flac", "Band/Album/03 C.flac"]
+    found = [FoundSong(path, 1) for path in [*ours, "Band/Album/mine.mp3", "01 A.flac"]]
+    assert [song.path for song in record.others(found)] == ["Band/Album/mine.mp3", "01 A.flac"]
+
+
+def test_lyrics_leave_with_the_last_song_that_needs_them():
+    assert lyrics_without_a_song(["A/x.mp3"], ["A/y.mp3", "B/x.mp3"]) == ["A/x.lrc"]
+    assert lyrics_without_a_song(["A/x.mp3"], ["A/X.flac"]) == []
+    assert lyrics_without_a_song(["A/x.mp3", "A/x.flac"], []) == ["A/x.lrc", "A/x.lrc"]

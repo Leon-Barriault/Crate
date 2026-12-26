@@ -149,17 +149,32 @@ def everything_on_the_player_can_be_seen_and_removed(browser: Browser) -> None:
     world = World(browser)
     music = world.player / "Music"
     (music / "Old Tapes").mkdir()
-    (music / "Old Tapes" / "Side A.mp3").write_bytes(b"1" * 3_000_000)
+    for side in "AB":
+        (music / "Old Tapes" / f"Side {side}.mp3").write_bytes(b"1" * 3_000_000)
     page = world.sign_in().page
     for album in ("110", "120"):
         world.crate.queue.add(album)
     world.until(lambda: page.locator(".side .row em").count() == 2)
     page.locator(".side .inside").click()
-    albums = page.locator(".held", has=page.locator(".held-tools > .icon-button"))
+    albums = page.locator(".contents .scroll > div > .held")
     world.until(lambda: albums.count() == 2)
     others = page.locator(".part .held")
     check(others.locator(".what b").inner_text() == "Old Tapes", "songs of others are not shown")
-    check(not others.locator("button.icon-button").count(), "songs of others can be removed")
+
+    # What Crate did not copy is gone for good, and the button says so.
+    others.locator(".held-row .icon-button").click()
+    sure = others.locator(".held-row .sure")
+    check(sure.inner_text() == "Delete 2 songs for good", f"the button says {sure.inner_text()}")
+    others.locator(".held-row .held-question .text").last.click()  # Keep
+    check(len(list(music.rglob("Side*"))) == 2, "Keep did not keep")
+    others.locator(".held-open").click()
+    side = others.locator(".held-song", has_text="Side A")
+    side.locator(".icon-button").click()
+    check(side.locator(".sure").inner_text() == "Delete for good", "one song sounds like many")
+    world.picture("delete-for-good")
+    side.locator(".sure").click()
+    world.until(lambda: not side.count())
+    check([p.name for p in music.rglob("Side*")] == ["Side B.mp3"], "the wrong song is gone")
 
     tide = page.locator(".held", has_text="Grande marée").first
     tide.locator(".held-open").click()
@@ -198,14 +213,14 @@ def everything_on_the_player_can_be_seen_and_removed(browser: Browser) -> None:
     tide.locator(".held-row .icon-button").click()
     tide.locator(".held-row .sure").click()
     world.until(lambda: albums.count() == 1)
-    check((music / "Old Tapes" / "Side A.mp3").exists(), "a song of others is gone")
+    check((music / "Old Tapes" / "Side B.mp3").exists(), "a song of others is gone")
     check(not (music / "Les Goélands").exists(), "an empty folder is left")
 
     # Songs that are copied or deleted in the Explorer meanwhile.
-    (music / "Side B.mp3").write_bytes(b"1" * 2_000_000)
+    (music / "Side C.mp3").write_bytes(b"1" * 2_000_000)
     world.go("#/")
     world.go("#/player")
-    page.locator(".held-song", has_text="Side B").wait_for()
+    page.locator(".held-song", has_text="Side C").wait_for()
     world.player.rename(world.player.with_name("away"))
     world.look()
     page.locator(".empty", has_text="Plug in your MP3 player").wait_for()
@@ -282,6 +297,8 @@ def french_leaves_no_english_behind(browser: Browser) -> None:
     page.locator(".held-open").click()
     page.locator(".held-song .icon-button").first.click()
     leftovers("everything on the player")
+    page.locator(".part .icon-button").first.click()
+    leftovers("the question before a song is deleted for good")
     page.locator('.icon-button[title="Réglages"]').click()
     leftovers("the settings")
     world.picture("settings-fr")
@@ -328,6 +345,8 @@ def a_small_window_shows_everything(browser: Browser) -> None:
         page.locator(".held-song .icon-button").first.click()
         page.locator(".held-song", has_text="Long name").wait_for()
         fits("everything on the player")
+        page.locator(".held-song", has_text="Long name").locator(".icon-button").click()
+        fits("the question before a song is deleted for good")
         world.picture(f"small-player-{language[:2]}")
         world.go("#/album/170")
         page.locator(".act[data-state=there]").wait_for()

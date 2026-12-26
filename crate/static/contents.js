@@ -113,7 +113,7 @@ function held(picture, name, below, tools, songRow, after) {
   element.paint = (now, isBusy = false) => {
     [group, busy] = [now, isBusy];
     write(amount, count("songs", group.songs.length));
-    tools.paint(size(group.size), busy);
+    tools.paint(size(group.size), busy, group.songs.length);
     fill();
   };
   return element;
@@ -136,18 +136,26 @@ function heldAlbum(album) {
   );
 }
 
-/** Songs that Crate did not copy: to be seen, not touched. */
+// Songs that Crate did not copy. It cannot bring them back.
+const deleteForGood = (songs) => attempt("remove-others", { songs: songs.map((song) => song.key) });
+
 function otherSong(song) {
-  const amount = h("em");
-  const line = h("li.held-song", {}, h("span.n", {}, icon("note")), h("b", {}, song.title), h("span.held-tools", {}, amount));
-  line.paint = (now) => write(amount, size(now.size));
+  const tools = removal(song.title, () => deleteForGood([song]), true);
+  const line = h("li.held-song", {}, h("span.n", {}, icon("note")), h("b", {}, song.title), tools);
+  line.paint = (now) => tools.paint(size(now.size));
   return line;
 }
 
 function otherFolder(group) {
   const parts = group.folder.split("/");
-  const amount = h("em");
-  const tools = h("span.held-tools", {}, amount);
-  tools.paint = (text) => write(amount, text);
-  return held(h("span.cover", {}, icon("folder")), parts.pop(), parts.join(", "), tools, otherSong);
+  const name = parts.pop();
+  let songs = group.songs; // the ones that the question speaks of
+  const tools = removal(name, () => deleteForGood(songs), true);
+  const element = held(h("span.cover", {}, icon("folder")), name, parts.join(", "), tools, otherSong);
+  const paint = element.paint;
+  element.paint = (now) => {
+    songs = now.songs;
+    paint(now);
+  };
+  return element;
 }

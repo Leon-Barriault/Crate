@@ -71,6 +71,7 @@ class Routes:
             "/api/cancel": lambda b: queue.cancel(_number(b, "job")),
             "/api/retry": lambda b: queue.retry(_number(b, "job")),
             "/api/remove": lambda b: player.remove(_text(b, "album"), _songs(b)),
+            "/api/remove-others": lambda b: player.remove_others(_songs(b) or []),
             "/api/look": lambda b: player.look_again(),
             "/api/player": lambda b: player.choose(_text(b, "id")),
             "/api/eject": lambda b: player.eject(),

@@ -1670,6 +1670,15 @@ h1:focus {
   .held-songs + .text {
     margin-left: 32px;
   }
+  /* "Delete for good" needs a line of its own here. */
+  .held-tools.for-good:has(> .held-question:not([hidden])) {
+    grid-column: 1 / -1;
+    justify-self: end;
+    padding: 2px 0 10px;
+  }
+  .held-song:has(> .for-good > .held-question:not([hidden])) {
+    padding-top: 9px;
+  }
 }
 /* Fingers cannot hover. */
 @media (hover: none) {
