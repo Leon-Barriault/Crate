@@ -9,7 +9,7 @@ Times are America/Toronto.
 - Decision: approve
 - Decided at: 2026-12-26, 09:38
 - Notes: Léon chose the original files as the default, not MP3, and the MIT
-  licence, not the one of Kids Galaxy. Both are recorded in intent.md.
+  licence. Both are recorded in intent.md.
 
 Approved artifacts:
 
@@ -22,7 +22,8 @@ Approved artifacts:
 
 | Bolt | Pull request | Ready for Léon | Decision | Decided at | Notes |
 |---|---|---|---|---|---|
-| B1 | | | | | |
+| B1 | [#1](https://github.com/Leon-Barriault/Crate/pull/1) | 2026-12-26, 10:19 | request changes | 2026-12-26, 10:22 | Léon signed in and copied songs with the real server and player. He asked to see everything on the player and to remove single songs too. Added to story 4. |
+| B1, second round | [#1](https://github.com/Leon-Barriault/Crate/pull/1) | 2026-12-26, 10:40 | approve | 2026-12-26, 10:55 | Merge into `main`. Léon also decided that Crate may delete songs it did not copy, asking each time. That becomes Bolt B2, with its own pull request. |
 
 ## Release
 

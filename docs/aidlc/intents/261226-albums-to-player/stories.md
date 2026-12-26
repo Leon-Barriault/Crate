@@ -87,6 +87,14 @@ so that there is room for the next one.
 4. What was already on the player is counted and never touched.
 5. "Eject" makes the player safe to unplug, or says what to do.
 
+Added at Gate 2, on Léon's request (2026-12-26, 10:22):
+
+6. A page shows every album and every song on the player, with their size. What
+   Crate did not copy is there too, and cannot be removed.
+7. A single song can be removed, on that page and on the page of its album.
+8. Songs that were copied or deleted in the Explorer are noticed when that page
+   opens.
+
 ### English and French copy
 
 - "Remove from the player" / « Retirer du baladeur », "Eject" / « Éjecter ».

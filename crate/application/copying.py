@@ -1,0 +1,414 @@
+"""The queue that puts albums on the player.
+
+Songs are prepared a little ahead (fetched, converted, tagged) while the one
+before them is written, because a cheap player writes slower than a network
+reads. Writing itself is one song at a time, in album order: simple players
+list songs in the order in which they were written.
+"""
+
+from __future__ import annotations
+
+import itertools
+import logging
+import threading
+import time
+from collections.abc import Callable
+from concurrent.futures import Future, ThreadPoolExecutor, wait
+from dataclasses import dataclass, field
+
+from ..domain.errors import CrateError, NoRoom, PlayerAway, ServerAway, Stopped
+from ..domain.formats import Format, Recipe, recipe_for
+from ..domain.music import AlbumPage, Song, SoundFile, in_album_order, tags_for
+from ..domain.naming import album_folder, song_file, unique
+from ..domain.shelf import ShelfSong
+from ..ports import News, Piece, PlayerFiles, Settings, SongMaker
+from .player import Player
+from .session import Session
+
+log = logging.getLogger(__name__)
+
+AHEAD = 2  # songs prepared while another one is written
+COVER_SIZE = 500  # pixels; simple players cannot show more
+SPARE_ROOM = 4_000_000  # for the record itself, and the player's own files
+KEEP_FINISHED = 20.0  # seconds a finished album stays in the list
+NOTICE_CANCEL = 0.2  # seconds between two looks at the Cancel button
+
+NOTHING = Recipe(SoundFile("", "", ""), None, "", 0)
+
+
+@dataclass
+class Step:
+    """One song on its way to the player."""
+
+    song: Song
+    recipe: Recipe
+    state: str = "waiting"  # waiting, fetching, writing, done, failed
+    fetched: float = 0.0
+    written: float = 0.0
+    error: CrateError | None = None
+
+    @property
+    def progress(self) -> float:
+        return 1.0 if self.state in {"done", "failed"} else (self.fetched + self.written) / 2
+
+
+@dataclass
+class Job:
+    """One album, or some of its songs."""
+
+    id: int
+    page: AlbumPage
+    album_id: str
+    format: Format
+    player_id: str
+    songs: tuple[str, ...]  # the songs asked for
+    state: str = "queued"  # queued, working, paused, done, failed
+    steps: list[Step] = field(default_factory=list)
+    error: CrateError | None = None
+    started: float = 0.0
+    behind: float = 0.0  # the progress already made when it (re)started
+    finished: float = 0.0
+    stop: threading.Event = field(default_factory=threading.Event)
+
+    @property
+    def progress(self) -> float:
+        whole = sum(step.recipe.size for step in self.steps)
+        if not whole:
+            return 1.0 if self.state == "done" else 0.0
+        return sum(step.recipe.size * step.progress for step in self.steps) / whole
+
+    @property
+    def failed(self) -> list[Step]:
+        return [step for step in self.steps if step.state == "failed"]
+
+
+class CopyQueue:
+    def __init__(
+        self,
+        session: Session,
+        player: Player,
+        files: PlayerFiles,
+        maker: SongMaker,
+        settings: Settings,
+        news: News,
+        clock: Callable[[], float] = time.monotonic,
+        pause: float = 1.0,
+    ) -> None:
+        self._session, self._player, self._files = session, player, files
+        self._maker, self._settings, self._news = maker, settings, news
+        self._clock, self._pause = clock, pause
+        self._ids = itertools.count(1)
+        self._jobs: list[Job] = []
+        self._change = threading.Condition()
+        self._closing = False
+        player.busy = self.is_busy
+        player.busy_with = self.is_copying
+
+    # ---- what the person asks for
+
+    def add(self, album_key: str, song_keys: list[str] | None = None) -> Job:
+        """Put an album, or some of its songs, in the queue."""
+        drive = self._player.current
+        if drive is None:
+            raise PlayerAway
+        page = self._session.album(album_key)
+        songs = tuple(s.key for s in page.songs if song_keys is None or s.key in song_keys)
+        if not songs:
+            raise CrateError("error_not_found")
+        album_id = f"{self._session.server.id}/{album_key}"
+        with self._change:
+            for job in self._jobs:
+                # Pressing twice is not asking for two copies.
+                if job.album_id == album_id and job.state == "queued":
+                    job.songs = tuple(dict.fromkeys(job.songs + songs))
+                    return job
+            job = Job(next(self._ids), page, album_id, self.format, drive.id, songs)
+            self._jobs = [j for j in self._jobs if not (j.album_id == album_id and j.error)]
+            self._jobs.append(job)
+            self._change.notify_all()
+        self._news.tell("jobs")
+        return job
+
+    def cancel(self, job_id: int) -> None:
+        """Stop an album. Songs that are complete stay on the player."""
+        with self._change:
+            job = self._find(job_id)
+            job.stop.set()
+            if job.state in {"queued", "failed", "done"}:
+                self._jobs.remove(job)
+            self._change.notify_all()
+        self._news.tell("jobs")
+
+    def retry(self, job_id: int) -> None:
+        with self._change:
+            job = self._find(job_id)
+            if job.state != "failed":
+                return
+            job.state, job.error, job.steps = "queued", None, []
+            job.stop = threading.Event()
+            self._change.notify_all()
+        self._news.tell("jobs")
+
+    def jobs(self) -> list[Job]:
+        """What is in the queue. A finished album leaves by itself."""
+        now = self._clock()
+        with self._change:
+            self._jobs = [
+                j for j in self._jobs if j.state != "done" or now - j.finished < KEEP_FINISHED
+            ]
+            return list(self._jobs)
+
+    def is_busy(self) -> bool:
+        return any(job.state in {"queued", "working", "paused"} for job in self._jobs)
+
+    def is_copying(self, album_id: str) -> bool:
+        return any(
+            job.album_id == album_id and job.state in {"queued", "working", "paused"}
+            for job in self._jobs
+        )
+
+    @property
+    def format(self) -> Format:
+        return Format.read(self._settings.get("format"))
+
+    def seconds_left(self, job: Job) -> float | None:
+        """A guess, once there is enough to guess from."""
+        elapsed, progress = self._clock() - job.started, job.progress
+        made = progress - job.behind
+        if job.state != "working" or elapsed < 3 or made < 0.02:
+            return None
+        return elapsed * (1 - progress) / made
+
+    def _find(self, job_id: int) -> Job:
+        for job in self._jobs:
+            if job.id == job_id:
+                return job
+        raise CrateError("error_not_found")
+
+    # ---- the work
+
+    def run(self) -> None:
+        """Work through the queue until close()."""
+        while (job := self._next()) is not None:
+            self.work(job)
+
+    def close(self) -> None:
+        with self._change:
+            self._closing = True
+            for job in self._jobs:
+                job.stop.set()
+            self._change.notify_all()
+
+    def _next(self) -> Job | None:
+        with self._change:
+            while not self._closing:
+                for job in self._jobs:
+                    if job.state == "queued":
+                        job.state = "working"
+                        return job
+                self._change.wait()
+        return None
+
+    def work(self, job: Job) -> None:
+        job.state, job.started, job.behind = "working", self._clock(), 0.0
+        self._news.tell("jobs")
+        try:
+            self._copy(job)
+        except Stopped:
+            with self._change:
+                if job in self._jobs:
+                    self._jobs.remove(job)
+        except ServerAway as error:
+            # What is copied stays. "Try again" goes on from there.
+            self._end(job, "failed", error)
+            self._session.lost()
+        except CrateError as error:
+            self._end(job, "failed", error)
+        except Exception:
+            log.exception("copying %s failed", job.page.album.title)
+            self._end(job, "failed", CrateError("error_unexpected"))
+        else:
+            failed = job.failed
+            if failed:
+                names = ", ".join(step.song.title for step in failed[:3])
+                error = CrateError("error_some_songs", count=len(failed), names=names)
+                self._end(job, "failed", error)
+            else:
+                self._end(job, "done", None)
+        self._news.tell("jobs")
+
+    def _end(self, job: Job, state: str, error: CrateError | None) -> None:
+        with self._change:
+            job.state, job.error, job.finished = state, error, self._clock()
+
+    def _copy(self, job: Job) -> None:
+        self._wait_for_player(job)
+        job.steps = self._missing(job)
+        if not job.steps:
+            return
+        self._check_room(job)
+        server = self._session.server
+        cover = self._cover(job)
+        tags = [tags_for(job.page, step.song) for step in job.steps]
+
+        def prepare(index: int) -> Piece:
+            step = job.steps[index]
+            if job.stop.is_set():
+                raise Stopped
+            step.state = "fetching"
+
+            def progress(part: float) -> None:
+                step.fetched = part
+                self._news.tell("jobs")
+
+            return self._maker.make(
+                server, step.song, step.recipe, tags[index], cover, progress, job.stop.is_set
+            )
+
+        pieces: dict[int, Future[Piece]] = {}
+        pool = ThreadPoolExecutor(AHEAD, thread_name_prefix="prepare")
+        try:
+            for index, step in enumerate(job.steps):
+                for near in range(index, min(index + AHEAD, len(job.steps))):
+                    if near not in pieces and job.steps[near].state == "waiting":
+                        pieces[near] = pool.submit(prepare, near)
+                if index in pieces:
+                    self._finish(job, step, pieces.pop(index))
+        finally:
+            # Songs prepared ahead of a stop are never written.
+            for piece in pieces.values():
+                job.stop.set()
+                piece.add_done_callback(_throw_away)
+            pool.shutdown(wait=False, cancel_futures=True)
+
+    def _finish(self, job: Job, step: Step, prepared: Future[Piece]) -> None:
+        """Write one song. When it cannot be made, the others still can."""
+        try:
+            piece = self._wait_for_piece(job, prepared)
+        except ServerAway:
+            raise
+        except CrateError as error:
+            log.warning("%s cannot be prepared: %s", step.song.title, error.key)
+            step.state, step.error = "failed", error
+            self._news.tell("jobs")
+            return
+        try:
+            while True:
+                try:
+                    self._write(job, step, piece)
+                    return
+                except PlayerAway:
+                    step.written = 0.0
+                    self._wait_for_player(job)
+        finally:
+            piece.discard()
+
+    def _wait_for_piece(self, job: Job, prepared: Future[Piece]) -> Piece:
+        """A slow server must not delay Cancel."""
+        while not wait([prepared], NOTICE_CANCEL).done:
+            if job.stop.is_set():
+                prepared.add_done_callback(_throw_away)
+                raise Stopped
+        return prepared.result()
+
+    def _write(self, job: Job, step: Step, piece: Piece) -> None:
+        drive = self._player.current
+        if drive is None or drive.id != job.player_id:
+            raise PlayerAway
+        shelf, song = self._player.shelf, step.song
+        entry = shelf.albums.get(job.album_id)
+        folder = (
+            entry.folder
+            if entry
+            else album_folder(job.page.album, shelf.folders_of_others(job.album_id))
+        )
+        old = shelf.path(job.album_id, song.key)
+        name = song_file(job.page, song, step.recipe.extension)
+        # What is already there belongs to someone else, unless it is this song.
+        taken = self._files.names(drive, folder) - {old.rpartition("/")[2] if old else ""}
+        path = f"{folder}/{unique(name, taken)}"
+
+        step.state = "writing"
+
+        def progress(part: float) -> None:
+            step.written = part
+            self._news.tell("jobs")
+
+        self._player.begin(path)
+        try:
+            size = self._files.put(drive, piece, path, progress, job.stop.is_set)
+        except PlayerAway:
+            raise  # it is removed when the player is back
+        except (Stopped, CrateError):
+            self._player.give_up()
+            raise
+        written = ShelfSong(path.rpartition("/")[2], size, job.format.value, song.title)
+        self._player.record(job.album_id, job.page.album, folder, song.key, written)
+        if old and old != path:
+            self._files.remove(drive, [old])
+        step.state = "done"
+        self._news.tell("jobs")
+
+    # ---- before copying
+
+    def _missing(self, job: Job) -> list[Step]:
+        """The songs asked for that are not on the player yet."""
+        steps = []
+        for song in in_album_order(job.page.songs):
+            if song.key not in job.songs:
+                continue
+            if self._player.shelf.has(job.album_id, song.key, job.format.value):
+                continue
+            recipe = recipe_for(song, job.format)
+            if recipe:
+                steps.append(Step(song, recipe))
+            else:
+                error = CrateError("error_no_file")
+                steps.append(Step(song, NOTHING, state="failed", error=error))
+        return steps
+
+    def _check_room(self, job: Job) -> None:
+        """All or nothing: half an album is worse than a clear answer."""
+        self._player.look()
+        drive = self._player.current
+        if drive is None:
+            raise PlayerAway
+        needed = SPARE_ROOM
+        for step in job.steps:
+            clusters = -(-step.recipe.size // drive.cluster)
+            needed += clusters * drive.cluster
+            replaced = self._player.shelf.song(job.album_id, step.song.key)
+            needed -= replaced.size if replaced else 0
+        if needed > drive.free:
+            raise NoRoom(needed - drive.free)
+
+    def _cover(self, job: Job) -> bytes | None:
+        """Music without a cover is better than no music."""
+        if not job.page.album.cover:
+            return None
+        try:
+            return self._session.picture(job.page.album.cover, COVER_SIZE)
+        except CrateError as error:
+            log.info("no cover for %s: %s", job.page.album.title, error.key)
+            return None
+
+    def _wait_for_player(self, job: Job) -> None:
+        """Hold the album until its player is back."""
+        while True:
+            if job.stop.is_set():
+                raise Stopped
+            drive = self._player.current
+            if drive is not None and drive.id == job.player_id:
+                break
+            if job.state != "paused":
+                job.state = "paused"
+                self._news.tell("jobs")
+            job.stop.wait(self._pause)
+        if job.state == "paused":
+            job.state, job.started, job.behind = "working", self._clock(), job.progress
+            self._news.tell("jobs")
+
+
+def _throw_away(prepared: Future[Piece]) -> None:
+    if not prepared.cancelled() and prepared.exception() is None:
+        prepared.result().discard()

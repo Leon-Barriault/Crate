@@ -1,6 +1,6 @@
 # Architecture
 
-Crate follows the same clean-architecture layering as Kids Galaxy Projector:
+Crate uses clean-architecture layering:
 dependencies point inwards, and the innermost layer knows nothing about disks,
 networks, or Windows.
 

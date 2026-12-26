@@ -1,10 +1,8 @@
 # AI-DLC for Crate
 
-This repository uses the same AI-Driven Development Life Cycle (AI-DLC) as
-[Kids Galaxy Projector](https://github.com/Leon-Barriault/kids-galaxy-projector).
-AI drafts plans, stories, code, and tests. Léon decides. Every change is written
-down in the repository, reviewed, and merged to `main` only after the quality
-gates pass.
+This repository uses an AI-Driven Development Life Cycle (AI-DLC). AI drafts
+plans, stories, code, and tests. Léon decides. Every change is written down in the
+repository, reviewed, and merged to `main` only after the quality gates pass.
 
 Read this file with [BRANCHING.md](BRANCHING.md), [DEVELOPMENT.md](DEVELOPMENT.md),
 and [AGENTS.md](AGENTS.md). The decision to adopt this lifecycle is recorded in

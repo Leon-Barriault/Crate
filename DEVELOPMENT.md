@@ -10,17 +10,49 @@ make install-dev
 make verify
 ```
 
-`make verify` runs what CI runs:
+`make verify` runs lint, boundaries, parity and all Python tests:
 
 | Command | What it checks |
 |---|---|
 | `make lint` | Lint rules and format, with the pinned version of ruff |
 | `make arch` | Layers point inwards, no package beyond Python's own, no address on the internet in the page |
 | `make i18n` | English and French have the same messages and the same guide sections |
-| `make test` | All tests |
+| `make test-unit` | Rules, use cases with fakes, real files and tags |
+| `make test-integration` | The whole app against a simulated Plex server and a folder that acts as a player |
+
+`make check-app` drives the real page in Chromium. Install its tools once with
+`make install-app-checks`. Pictures of the pages go to `artifacts/`.
 
 On a computer without `make`, run the command behind the target. Each one is a
 single line in the [Makefile](Makefile).
+
+## Trying Crate without Plex and without a player
+
+```bash
+python scripts/demo.py
+```
+
+This starts Crate with invented albums and a folder in place of the player.
+
+Crate reads the page once, when it starts. Start it again to see a change: it
+replaces the one that is running.
+
+Crate reads these variables. They exist for tests and for trying things out:
+
+| Variable | Meaning |
+|---|---|
+| `CRATE_HOME` | Where settings, log and work files go. Default: `%LOCALAPPDATA%\Crate` |
+| `CRATE_PLAYERS` | Folders that act as players, separated like `PATH` |
+| `CRATE_CAPACITY` | How many bytes such a folder holds |
+| `CRATE_PLEX_TV` | Another address in place of `https://plex.tv` |
+| `CRATE_CONVERT` | `server` keeps Crate from using ffmpeg on this computer |
+| `CRATE_WINDOW` | `none` starts Crate without opening a window |
+
+## The simulated Plex server
+
+`tests/simulated_plex.py` repeats what is known about the real one, above all
+where it surprises. When the real server turns out to behave differently, change
+the simulation first, see the test fail, and then change the app.
 
 ## Writing a change
 
@@ -35,7 +67,7 @@ single line in the [Makefile](Makefile).
 ## Definition of Done
 
 - Every change keeps CI green: lint, architecture, tests on Linux and Windows,
-  and English and French parity.
+  English and French parity, and the pages in a real browser.
 - A feature has recorded Gate 1 before Construction, and Gate 2 before merge.
 - Results are reported against each acceptance criterion.
 - Short-lived branches are deleted after merge.

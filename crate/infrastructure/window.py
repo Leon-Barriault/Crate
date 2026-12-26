@@ -1,0 +1,47 @@
+"""The window of Crate: a browser window without tabs and address bar."""
+
+from __future__ import annotations
+
+import logging
+import os
+import subprocess
+import sys
+import webbrowser
+from pathlib import Path
+
+log = logging.getLogger(__name__)
+
+SIZE = "1240,820"
+# Edge comes with Windows. Chrome is as good.
+BROWSERS = (
+    ("PROGRAMFILES(X86)", r"Microsoft\Edge\Application\msedge.exe"),
+    ("PROGRAMFILES", r"Microsoft\Edge\Application\msedge.exe"),
+    ("PROGRAMFILES", r"Google\Chrome\Application\chrome.exe"),
+    ("PROGRAMFILES(X86)", r"Google\Chrome\Application\chrome.exe"),
+    ("LOCALAPPDATA", r"Google\Chrome\Application\chrome.exe"),
+)
+
+
+def open_window(address: str) -> None:
+    for variable, path in BROWSERS:
+        browser = Path(os.environ.get(variable, ""), path)
+        if os.environ.get(variable) and browser.is_file():
+            subprocess.Popen(  # noqa: S603 - a browser at a known place, our own address
+                [str(browser), f"--app={address}", f"--window-size={SIZE}"]
+            )
+            return
+    webbrowser.open(address)
+
+
+def open_page(address: str) -> None:
+    """A page of someone else, in the browser the person uses."""
+    webbrowser.open(address)
+
+
+def say(title: str, text: str) -> None:
+    """A message when there is no window to show it in."""
+    log.error("%s: %s", title, text)
+    if sys.platform == "win32":
+        import ctypes
+
+        ctypes.windll.user32.MessageBoxW(None, text, title, 0x10)

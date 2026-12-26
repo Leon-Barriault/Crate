@@ -25,8 +25,10 @@ Do not re-litigate these unless the owner explicitly asks to change them.
 - The original files are the default on the player, FLAC included. MP3 is a
   setting. Owner decision, December 26, 2026.
 - The licence is MIT. Owner decision, December 26, 2026.
-- The repository follows the development guidelines of Kids Galaxy Projector.
-  See [docs/decisions/0001-adopt-ai-dlc.md](docs/decisions/0001-adopt-ai-dlc.md).
+- The repository follows AI-DLC, with Léon's gates. See
+  [docs/decisions/0001-adopt-ai-dlc.md](docs/decisions/0001-adopt-ai-dlc.md).
+- Crate stands on its own. Its documentation does not refer to other projects of
+  the owner. Owner decision, December 26, 2026.
 - The look is inspired by Plexamp. The name, the icon, and every drawing are
   Crate's own. Do not copy Plexamp's logo or icons.
 
@@ -48,11 +50,15 @@ Do not re-litigate these unless the owner explicitly asks to change them.
 
 ## 4. Validation gates
 
-Run this before considering a change complete:
+Run these before considering a change complete:
 
 ```bash
 make verify
+make check-app     # when crate/static/, crate/api/ or crate/messages/ changed
 ```
+
+A change to Plex or to the player also needs the matching lines of
+[docs/release-readiness.md](docs/release-readiness.md), with the real ones.
 
 ---
 
@@ -66,10 +72,39 @@ simulated server in the tests repeats this behavior.
   unless the request names an MP3 target in `X-Plex-Client-Profile-Extra`.
 - An MP3 file arrives without its ID3 tag, so it is smaller than the size in the
   library, and it has no name and no cover.
+- A conversion has no length. Count the seconds to know whether it is complete.
+- Only a single song says its sample rate. The list of songs does not.
+- The account lists addresses that do not answer from here, and an address can
+  belong to another device today.
 
 ---
 
-## 6. Working method and branch policy
+## 6. Traps already sprung
+
+- An album on its way is in the record too. Show it once.
+- `keyed()` keeps elements between two drawings. Give each row a `paint()` and
+  change texts in place, or a button is replaced under the finger. An element that
+  is moved loses the focus, so those that leave are removed first.
+- Hiding the button that has the focus sends `focusout` at once. Move the focus
+  first, then hide.
+- The `shelf` topic is sent again for each song. Keep it small. The page of the
+  player asks for the details at `/api/contents`.
+- An invisible element still catches clicks. The size of an album lies on top of
+  its remove button.
+- A page that is served with `script-src 'self'` cannot run
+  `page.wait_for_function` with a text. Ask with `evaluate` in a loop.
+- `concurrent.futures.TimeoutError` and a socket timeout are the same class. Use
+  `wait()` to ask whether a song is ready.
+- The player can come back between two lines of code. `Player` says that a player
+  is here only after its record was read.
+- On Windows, opening a hidden file for writing fails. The record is written
+  under another name and then moved.
+- Some libraries install a stray package called `tests`. Without
+  `tests/__init__.py`, Python finds that one before ours.
+
+---
+
+## 7. Working method and branch policy
 
 TDD and clean architecture are the default. Prefer small, conventional commits.
 Do not start or leave unrelated work while CI is red.

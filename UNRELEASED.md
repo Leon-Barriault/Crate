@@ -9,7 +9,20 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ### Added
 
-- The development guidelines of Kids Galaxy Projector, with the checks that
-  enforce them: lint, architecture boundaries, English and French parity, unit
-  and integration tests, and a dependency audit.
+- Sign in with Plex once. Crate finds the server at its best address and shows the
+  albums, and still finds it at home when the internet is down.
+- Browse by cover, sort, and search albums, artists and songs without accents.
+- Copy an album or a song to the player, with its names and a small cover. The
+  original files are the default. MP3 at 320 or 192 kbps is a setting.
+- See everything on the player with its size, also what Crate did not copy. Remove
+  an album or a single song, and eject.
+- A copy goes on after the player was unplugged. Half a song never stays behind.
+- English and Canadian French, on the page and in the guides.
+- After an update, opening Crate again replaces the one that is still running.
+- `make check-app`: the pages in a real browser, with the keyboard, at 360 pixels,
+  with 5,000 albums, and with names that try to be code.
+- A Start menu shortcut, `scripts/windows/crate-shortcut.ps1`.
+- Development guidelines, with the checks that enforce them: lint, architecture
+  boundaries, English and French parity, unit and integration tests, and a
+  dependency audit.
 - The approved plan for the first version, in `docs/aidlc/intents/`.
