@@ -15,7 +15,9 @@ release tags all meet there. The lifecycle around that flow is
 - Merge to `main` only after green CI, review, and Léon's approval, or an
   explicit written delegation of that approval.
 - Tag released versions on `main`, for example `v1.0.0`.
-- Keep `main` protected and require successful CI before merge.
+- Keep `main` protected. On GitHub, the ruleset "Protect main" lets changes in only
+  through a pull request with green checks, and blocks force pushes and deletion.
+  It names each check, so a job that gets another name has to be renamed there too.
 
 The first commit is the one exception: an empty repository has no `main` to
 branch from.
@@ -54,9 +56,12 @@ branch and no back-merge.
 When Léon decides a version is ready:
 
 1. Confirm the checklist in [docs/release-readiness.md](docs/release-readiness.md).
-2. Tag the chosen `main` commit as `vX.Y.Z`.
-3. Move the matching notes from [UNRELEASED.md](UNRELEASED.md) into
-   [CHANGELOG.md](CHANGELOG.md).
+2. In a pull request, set the version in `crate/__init__.py`, and move the notes from
+   [UNRELEASED.md](UNRELEASED.md) into [CHANGELOG.md](CHANGELOG.md) under
+   `## [X.Y.Z] - date`.
+3. Tag the merged commit on `main` as `vX.Y.Z`. The workflow "Release" then builds
+   both installers, tries them out, and publishes them with those notes. When the tag,
+   the code and the changelog do not agree, it publishes nothing.
 
 There is no `release/x.y.z` branch.
 

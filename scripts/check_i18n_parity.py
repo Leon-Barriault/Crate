@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Fail when English and Canadian French disagree.
 
-Checks the message catalogues and the user guides. Missing or extra keys,
-different placeholders, messages that nothing uses, French punctuation without a
-non-breaking space, and guide sections that do not match are failures.
+Checks the message catalogues, the installer, and the user guides. Missing or extra
+keys, different placeholders, messages that nothing uses, French punctuation
+without a non-breaking space, and guide sections that do not match are failures.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 NBSP = "\u00a0"
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
 MARKER = re.compile(r"<!--\s*section:\s*([a-z0-9-]+)\s*-->")
+INSTALLER = re.compile(r"^(en|fr)\.(\w+)=(.*)$", re.MULTILINE)
 PLURALS = ("_one", "_other")
 
 
@@ -69,6 +70,17 @@ def catalogue_problems(root: Path) -> list[str]:
     return compare(english, french) + unused(set(english), sources)
 
 
+def installer_problems(root: Path) -> list[str]:
+    """The texts that the installer adds to those of Inno Setup."""
+    script = root / "packaging" / "windows" / "crate.iss"
+    if not script.exists():
+        return []
+    texts: dict[str, dict[str, str]] = {"en": {}, "fr": {}}
+    for language, key, text in INSTALLER.findall(script.read_text(encoding="utf-8-sig")):
+        texts[language][key] = text
+    return [f"installer: {problem}" for problem in compare(texts["en"], texts["fr"])]
+
+
 def guide_problems(root: Path) -> list[str]:
     problems = []
     guides = root / "docs" / "user"
@@ -87,7 +99,7 @@ def guide_problems(root: Path) -> list[str]:
 
 
 def main(root: Path = ROOT) -> int:
-    problems = catalogue_problems(root) + guide_problems(root)
+    problems = catalogue_problems(root) + installer_problems(root) + guide_problems(root)
     for problem in problems:
         print(f"FAIL {problem}")
     if problems:

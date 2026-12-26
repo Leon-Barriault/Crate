@@ -12,17 +12,19 @@ from pathlib import Path
 log = logging.getLogger(__name__)
 
 SIZE = "1240,820"
-# Edge comes with Windows. Chrome is as good.
+# Edge comes with Windows. Chrome is as good. To a 32-bit program, PROGRAMFILES is
+# the folder for 32-bit programs, and only PROGRAMW6432 names the other one.
+PROGRAMS = ("PROGRAMFILES(X86)", "PROGRAMFILES", "PROGRAMW6432")
 BROWSERS = (
-    ("PROGRAMFILES(X86)", r"Microsoft\Edge\Application\msedge.exe"),
-    ("PROGRAMFILES", r"Microsoft\Edge\Application\msedge.exe"),
-    ("PROGRAMFILES", r"Google\Chrome\Application\chrome.exe"),
-    ("PROGRAMFILES(X86)", r"Google\Chrome\Application\chrome.exe"),
+    *((folder, r"Microsoft\Edge\Application\msedge.exe") for folder in PROGRAMS),
+    *((folder, r"Google\Chrome\Application\chrome.exe") for folder in PROGRAMS),
     ("LOCALAPPDATA", r"Google\Chrome\Application\chrome.exe"),
 )
 
 
 def open_window(address: str) -> None:
+    if not _is_wanted():
+        return
     for variable, path in BROWSERS:
         browser = Path(os.environ.get(variable, ""), path)
         if os.environ.get(variable) and browser.is_file():
@@ -35,7 +37,13 @@ def open_window(address: str) -> None:
 
 def open_page(address: str) -> None:
     """A page of someone else, in the browser the person uses."""
-    webbrowser.open(address)
+    if _is_wanted():
+        webbrowser.open(address)
+
+
+def _is_wanted() -> bool:
+    """A check of the whole app can do without windows."""
+    return os.environ.get("CRATE_WINDOW") != "none"
 
 
 def say(title: str, text: str) -> None:

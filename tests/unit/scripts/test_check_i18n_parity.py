@@ -56,3 +56,13 @@ def test_the_catalogues_of_a_small_app(tmp_path):
         (folder / f"{language}.json").write_text(json.dumps({"hello": "x"}), encoding="utf-8")
     (tmp_path / "crate" / "a.js").write_text('text("hello")', encoding="utf-8")
     assert guard.catalogue_problems(tmp_path) == []
+
+
+def test_the_installer_speaks_both_languages(tmp_path):
+    folder = tmp_path / "packaging" / "windows"
+    folder.mkdir(parents=True)
+    texts = "en.Hello=Hello\nfr.Hello=Bonjour\nen.Sure=Sure?\nfr.Sure=Certain?\nen.Left=x\n"
+    (folder / "crate.iss").write_text(texts, encoding="utf-8-sig")
+    missing, spacing = guard.installer_problems(tmp_path)
+    assert missing == "installer: missing in French: Left"
+    assert spacing.startswith("installer: French punctuation in Sure")

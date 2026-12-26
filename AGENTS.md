@@ -32,6 +32,9 @@ Do not re-litigate these unless the owner explicitly asks to change them.
   [docs/decisions/0001-adopt-ai-dlc.md](docs/decisions/0001-adopt-ai-dlc.md).
 - Crate stands on its own. Its documentation does not refer to other projects of
   the owner. Owner decision, December 26, 2026.
+- There are two installers, for 64-bit and 32-bit Windows. The first version is not
+  signed. Owner decision, December 26, 2026. See
+  [docs/decisions/0006-windows-installers.md](docs/decisions/0006-windows-installers.md).
 - The look is inspired by Plexamp. The name, the icon, and every drawing are
   Crate's own. Do not copy Plexamp's logo or icons.
 
@@ -103,6 +106,17 @@ simulated server in the tests repeats this behavior.
   is here only after its record was read.
 - On Windows, opening a hidden file for writing fails. The record is written
   under another name and then moved.
+- Two starts at the same moment are normal: someone clicks again when nothing seems
+  to happen. The lock decides who goes first. The note says where the other one is,
+  and can be read while it is only half written.
+- A program stops answering before Windows lets go of its files. Whoever replaces
+  them waits until the process has ended.
+- To a 32-bit program on 64-bit Windows, `PROGRAMFILES` is the folder for 32-bit
+  programs. `PROGRAMW6432` names the other one.
+- The Python inside the installer looks only where its `._pth` file says. It ignores
+  `PYTHONPATH` and the folder of the script.
+- GitHub runs a step with `bash -e` and without `pipefail`. In `script | tee file`, a
+  script that fails goes unnoticed.
 - Some libraries install a stray package called `tests`. Without
   `tests/__init__.py`, Python finds that one before ours.
 

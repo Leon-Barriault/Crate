@@ -69,6 +69,17 @@ débranchez le baladeur.
 Si le baladeur est débranché trop tôt, rebranchez-le. Crate reprend là où il s’est
 arrêté.
 
+<!-- section: update -->
+## Mettre à jour ou retirer Crate
+
+Ouvrez un programme d’installation plus récent pour mettre à jour. Votre connexion et vos
+réglages restent. Quand Crate copie des chansons, le programme d’installation attend la
+fin.
+
+Pour retirer Crate, ouvrez les paramètres de Windows, choisissez **Applications**,
+**Applications installées**, et retirez **Crate** à cet endroit. Il demande si cet
+ordinateur doit aussi oublier votre connexion à Plex. La musique de votre baladeur reste.
+
 <!-- section: trouble -->
 ## Quand quelque chose ne va pas
 
@@ -84,6 +95,15 @@ copiez l’album de nouveau.
 
 **Une chanson n’a pas été copiée.** La ligne à droite dit laquelle et pourquoi.
 Appuyez sur la flèche ronde pour réessayer.
+
+**Windows dit qu’il a protégé votre ordinateur.** Crate n’est pas encore signé, et Windows
+ne sait donc pas qui l’a fait. Choisissez **Informations complémentaires**, puis
+**Exécuter quand même**. Téléchargez Crate seulement depuis sa propre page sur GitHub.
+
+**Windows le bloque, sans offrir Exécuter quand même.** Le Contrôle intelligent des
+applications est activé. Il ne laisse passer aucun programme sans signature, et Crate
+n’est pas encore signé. Laissez cette protection comme elle est, et utilisez Crate sur
+un autre ordinateur.
 
 **Autre chose.** Crate note ce qui s’est passé dans ce fichier :
 `%LOCALAPPDATA%\Crate\crate.log`. Il ne contient ni mot de passe ni clé.

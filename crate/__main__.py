@@ -1,4 +1,8 @@
-"""Start Crate, or bring back the one that is already running."""
+"""Start Crate, or bring back the one that is already running.
+
+With --quit it asks the one that is running to end, and says whether it did. The
+installer needs that, because Windows does not replace files that are in use.
+"""
 
 from __future__ import annotations
 
@@ -15,10 +19,14 @@ from urllib.parse import urlsplit
 
 from . import i18n
 from .factory import build
-from .infrastructure import window
+from .infrastructure import process, window
 from .infrastructure.settings import data_folder
 
 log = logging.getLogger("crate")
+
+NOTE = "running.json"  # where the Crate that is open can be found
+LOCK = "running.lock"  # held by the Crate that is open, or just opening
+PATIENCE = 15.0  # seconds for a Crate that is just opening
 
 
 def main() -> int:
@@ -26,28 +34,13 @@ def main() -> int:
         window.say("Crate", "Python 3.12+")
         return 1
     home = data_folder()
+    if "--quit" in sys.argv[1:]:
+        return _quit(home)
     home.mkdir(parents=True, exist_ok=True)
     _write_log(home / "crate.log")
-    running = home / "running.json"
-    older = _already_running(running)
-    if older and (_note(running).get("code") == _code() or not _makes_room(older, running)):
-        window.open_window(older)
-        return 0
     try:
-        crate = build(home)
-        _remember(running, crate.address)
-        crate.start()
-        if os.environ.get("CRATE_WINDOW") != "none":
-            window.open_window(crate.address)
-        log.info("ready")
-        try:
-            crate.run()
-        except KeyboardInterrupt:
-            log.info("stopped by hand")
-        crate.stop()
-        if _note(running).get("address") == crate.address:  # not the one of a newer Crate
-            running.unlink(missing_ok=True)
-        log.info("closed")
+        with process.Lock(home / LOCK) as lock:
+            _open(home, lock)
     except Exception:
         log.exception("Crate cannot run")
         language = i18n.preferred(os.environ.get("LANG"))
@@ -56,25 +49,58 @@ def main() -> int:
     return 0
 
 
+def _quit(home: Path) -> int:
+    """0 when no Crate is open any more, 1 when it is copying."""
+    if not home.exists():
+        return 0
+    with process.Lock(home / LOCK) as lock:
+        other = _another(home / NOTE, lock)
+        return 0 if not other or _makes_room(other, home / NOTE) else 1
+
+
+def _open(home: Path, lock: process.Lock) -> None:
+    note = home / NOTE
+    while other := _another(note, lock):
+        if _read(note).get("code") == _code() or not _makes_room(other, note):
+            window.open_window(other)
+            return
+    crate = build(home)
+    _write(note, {"address": crate.address, "code": _code(), "process": os.getpid()})
+    crate.start()
+    window.open_window(crate.address)
+    log.info("ready")
+    try:
+        crate.run()
+    except KeyboardInterrupt:
+        log.info("stopped by hand")
+    crate.stop()
+    _write(note, {})
+    log.info("closed")
+
+
 def _write_log(path: Path) -> None:
     handler = RotatingFileHandler(path, maxBytes=500_000, backupCount=1, encoding="utf-8")
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
     logging.basicConfig(level=logging.INFO, handlers=[handler])
 
 
-def _remember(path: Path, address: str) -> None:
-    """Only this user can read it: it carries the key of the window."""
-    path.unlink(missing_ok=True)
-    with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as file:
-        json.dump({"address": address, "code": _code()}, file)
+def _write(note: Path, facts: dict) -> None:
+    """Only this user can read it: it carries the key of the window.
+
+    It is written in place. Windows does not replace or delete a file that another
+    Crate is reading at this moment.
+    """
+    with os.fdopen(os.open(note, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as file:
+        json.dump(facts, file)
 
 
-def _note(path: Path) -> dict:
+def _read(note: Path) -> dict:
+    """What the note says. Nothing, when it is only half written."""
     try:
-        note = json.loads(path.read_text(encoding="utf-8"))
+        facts = json.loads(note.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return {}
-    return note if isinstance(note, dict) else {}
+    return facts if isinstance(facts, dict) else {}
 
 
 def _code() -> str:
@@ -87,8 +113,27 @@ def _code() -> str:
     return digest.hexdigest()
 
 
+def _another(note: Path, lock: process.Lock) -> str | None:
+    """The address of the Crate that is open. One that is just opening gets some time.
+
+    Without another one, the lock is ours, and so is the note.
+    """
+    until = time.monotonic() + PATIENCE
+    while time.monotonic() < until:
+        is_ours = lock.take()
+        address = _read(note).get("address")
+        if _answers(address):
+            return address
+        if is_ours:
+            return None
+        time.sleep(0.05)
+    log.warning("another Crate has the lock, but it does not answer")
+    return None
+
+
 def _makes_room(address: str, note: Path) -> bool:
-    """Ask an older Crate to end. It refuses while it is copying."""
+    """Ask another Crate to end, and wait until it has. It refuses while it is copying."""
+    number = _read(note).get("process")
     parts = urlsplit(address)
     headers = {"Content-Type": "application/json", "Cookie": f"crate_key={parts.query[4:]}"}
     connection = http.client.HTTPConnection("127.0.0.1", parts.port, timeout=5)
@@ -100,31 +145,36 @@ def _makes_room(address: str, note: Path) -> bool:
         return False
     finally:
         connection.close()
-    for _ in range(100):
-        if not _already_running(note):
+
+    def is_there() -> bool:
+        # It stops answering a moment before Windows lets go of its files.
+        if isinstance(number, int) and number != os.getpid():
+            return process.is_running(number)
+        return _answers(address)
+
+    for _ in range(200):
+        if not is_there():
             return True
         time.sleep(0.05)
     return False
 
 
-def _already_running(path: Path) -> str | None:
-    """The address of a Crate that answers, or None."""
+def _answers(address: object) -> bool:
+    """Whether a Crate is at this address, and knows its key."""
     try:
-        address = _note(path)["address"]
         parts = urlsplit(address)
         if parts.scheme != "http" or parts.hostname != "127.0.0.1":
-            return None
+            return False
         connection = http.client.HTTPConnection("127.0.0.1", parts.port, timeout=2)
         try:
             connection.request("GET", f"/?{parts.query}")
             reply = connection.getresponse()
             # Only the right key gets a redirect. Anything else is not our Crate.
-            ours = reply.status == 303 and reply.headers.get("Server", "").startswith("Crate")
-            return address if ours else None
+            return reply.status == 303 and reply.headers.get("Server", "").startswith("Crate")
         finally:
             connection.close()
-    except (OSError, ValueError, KeyError, TypeError, AttributeError, http.client.HTTPException):
-        return None
+    except (OSError, ValueError, TypeError, AttributeError, http.client.HTTPException):
+        return False
 
 
 if __name__ == "__main__":
