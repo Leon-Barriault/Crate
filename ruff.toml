@@ -18,15 +18,19 @@ ignore = [
   "RUF012", # mutable class vars
 ]
 
+# French uses them, and so do the names of songs.
+allowed-confusables = ["’", "–"]
+
 [lint.per-file-ignores]
 "tests/**" = [
   "S101",    # assert is fine in tests
   "S105",    # made-up tokens for the simulated server
   "S106",
+  "S107",
 ]
 
 [lint.isort]
-known-first-party = ["crate"]
+known-first-party = ["crate", "tests"]
 
 [format]
 quote-style = "double"

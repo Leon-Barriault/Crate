@@ -1,0 +1,131 @@
+"""The record of what Crate put on a player. It travels with the player.
+
+Only what is written here may ever be deleted: whatever else is on the player
+belongs to someone else.
+"""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass, field
+
+VERSION = 1
+
+
+@dataclass
+class ShelfSong:
+    file: str  # the name inside the album's folder
+    size: int
+    format: str
+    title: str = ""
+
+
+@dataclass
+class ShelfAlbum:
+    title: str
+    artist: str
+    folder: str  # below the music folder, with forward slashes
+    year: int | None = None
+    cover: str = ""
+    colors: list[str] = field(default_factory=list)
+    added: int = 0
+    songs: dict[str, ShelfSong] = field(default_factory=dict)
+
+    @property
+    def size(self) -> int:
+        return sum(song.size for song in self.songs.values())
+
+
+def is_safe(path: str) -> bool:
+    """A record can be damaged or forged. It must never point outside."""
+    parts = path.split("/")
+    return all(p not in {"", ".", ".."} and not set(p) & {":", "\\", "\x00"} for p in parts)
+
+
+@dataclass
+class Shelf:
+    albums: dict[str, ShelfAlbum] = field(default_factory=dict)
+    # The file being written right now. Still here later, it is half a song, and
+    # it is ours to remove.
+    unfinished: str | None = None
+
+    def song(self, album_id: str, song_key: str) -> ShelfSong | None:
+        album = self.albums.get(album_id)
+        return album.songs.get(song_key) if album else None
+
+    def has(self, album_id: str, song_key: str, format_name: str) -> bool:
+        song = self.song(album_id, song_key)
+        return song is not None and song.format == format_name
+
+    def path(self, album_id: str, song_key: str) -> str | None:
+        song = self.song(album_id, song_key)
+        return f"{self.albums[album_id].folder}/{song.file}" if song else None
+
+    def folders_of_others(self, album_id: str) -> set[str]:
+        return {album.folder for key, album in self.albums.items() if key != album_id}
+
+    def forget(self, album_id: str, song_key: str) -> None:
+        album = self.albums.get(album_id)
+        if album:
+            album.songs.pop(song_key, None)
+            if not album.songs:
+                del self.albums[album_id]
+
+    def settle(self) -> str | None:
+        """Give up on the file that was being written when the player left.
+
+        Returns its path, so that it can be deleted. A song that was being
+        replaced under the same name is gone with it.
+        """
+        path, self.unfinished = self.unfinished, None
+        for album_id, album in list(self.albums.items()):
+            for key, song in list(album.songs.items()):
+                if f"{album.folder}/{song.file}" == path:
+                    self.forget(album_id, key)
+        return path
+
+    @property
+    def size(self) -> int:
+        return sum(album.size for album in self.albums.values())
+
+    def to_dict(self) -> dict:
+        return {
+            "app": "Crate",
+            "version": VERSION,
+            "unfinished": self.unfinished,
+            "albums": {key: asdict(album) for key, album in self.albums.items()},
+        }
+
+    @classmethod
+    def from_dict(cls, data: object) -> Shelf:
+        """Read a record. Anything unexpected is left out rather than trusted."""
+        shelf = cls()
+        if not isinstance(data, dict):
+            return shelf
+        unfinished = data.get("unfinished")
+        if isinstance(unfinished, str) and is_safe(unfinished):
+            shelf.unfinished = unfinished
+        albums = data.get("albums")
+        for key, raw in (albums if isinstance(albums, dict) else {}).items():
+            try:
+                songs = {
+                    str(k): ShelfSong(
+                        str(s["file"]), int(s["size"]), str(s["format"]), str(s.get("title", ""))
+                    )
+                    for k, s in raw["songs"].items()
+                    if is_safe(str(s["file"])) and "/" not in str(s["file"])
+                }
+                album = ShelfAlbum(
+                    title=str(raw["title"]),
+                    artist=str(raw["artist"]),
+                    folder=str(raw["folder"]),
+                    year=raw.get("year") if isinstance(raw.get("year"), int) else None,
+                    cover=str(raw.get("cover", "")),
+                    colors=[str(c) for c in raw.get("colors", [])],
+                    added=int(raw.get("added", 0)),
+                    songs=songs,
+                )
+            except (KeyError, TypeError, ValueError, AttributeError):
+                continue
+            if songs and is_safe(album.folder):
+                shelf.albums[str(key)] = album
+        return shelf
