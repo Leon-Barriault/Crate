@@ -77,7 +77,7 @@ jobs:
         continue-on-error: true
         run: |
           python -m pip install "pip-audit==2.9.0"
-          pip-audit -r requirements-dev.txt
+          pip-audit -r requirements-app-checks.txt
 
   tests:
     name: Tests (${{ matrix.os }})
@@ -96,5 +96,49 @@ jobs:
           cache-dependency-path: requirements-dev.txt
       - name: Install tools
         run: python -m pip install -r requirements-dev.txt
-      - name: Unit tests
-        run: python -m pytest tests/unit/
+      - name: Unit and integration tests
+        # The timeout guards against a wait that never ends.
+        timeout-minutes: 10
+        run: >
+          python -m pytest tests/
+          --cov=crate --cov-report=term-missing --cov-report=xml:coverage.xml
+          --cov-fail-under=80
+      - name: Upload coverage
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: coverage-${{ matrix.os }}
+          path: coverage.xml
+          if-no-files-found: ignore
+
+  pages:
+    name: Pages in a real browser
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements-dev.txt
+            requirements-app-checks.txt
+      - name: Install Chromium
+        run: make install-app-checks PYTHON=python
+      - name: JavaScript is valid
+        run: |
+          for file in crate/static/*.js; do
+            echo "Checking ${file}"
+            node --input-type=module --check < "${file}"
+          done
+      - name: Check the pages
+        timeout-minutes: 10
+        run: make check-app PYTHON=python
+      - name: Upload pictures
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: pages
+          path: artifacts/
+          if-no-files-found: ignore
