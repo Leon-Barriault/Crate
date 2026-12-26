@@ -25,9 +25,17 @@ Approved artifacts:
 
 ## Release
 
-- Tag:
-- Ready for Léon:
-- Decision:
-- Decided at:
-- Physical checklist: docs/release-readiness.md
+- Tag: v0.1.0, together with
+  [261226-albums-to-player](../261226-albums-to-player/gates.md)
+- Ready for Léon: 2026-12-26, 13:45
+- Decision: approve
+- Decided at: 2026-12-26, 13:50
+- Physical checklist: [docs/release-readiness.md](../../../release-readiness.md)
 - Notes:
+
+| # | Result |
+|---|---|
+| 10 | Done. 3.14.11 is the newest 3.14 on python.org, 2026-12-26 |
+| 11 | Installed and opened on Léon's laptop, from the build of `main`. He did not say what Windows answered |
+| 12 | Done on that same laptop. Not tried on a second computer |
+| 13 | Not checked. There is no 32-bit computer here |
