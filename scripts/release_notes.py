@@ -18,13 +18,15 @@ sys.path.insert(0, str(ROOT))
 
 from crate import __version__  # noqa: E402
 
+GUIDES = "https://github.com/Leon-Barriault/Crate/blob/v{version}/docs/user"
 PAGE = """\
 **Which file?** `Crate-Setup-{version}-64-bit.exe` is for nearly every computer. The
 other one is for an old computer with 32-bit Windows 10.
 
 Windows may say that it protected your PC, because Crate is not signed yet. Choose
 **More info**, then **Run anyway**. Where Smart App Control is turned on, Windows
-offers no such choice, and Crate cannot be used there yet.
+offers no such choice, and Crate cannot be used there yet. The
+[guide]({guides}/en/guide.md) explains the rest.
 
 **Quel fichier\u00a0?** `Crate-Setup-{version}-64-bit.exe` convient à presque tous les
 ordinateurs. L’autre est pour un vieil ordinateur avec Windows 10 en 32 bits.
@@ -32,10 +34,16 @@ ordinateurs. L’autre est pour un vieil ordinateur avec Windows 10 en 32 bits.
 Windows peut dire qu’il a protégé votre ordinateur, parce que Crate n’est pas encore
 signé. Choisissez **Informations complémentaires**, puis **Exécuter quand même**. Là où
 le Contrôle intelligent des applications est activé, Windows n’offre pas ce choix, et
-Crate ne peut pas encore y être utilisé.
+Crate ne peut pas encore y être utilisé. Le [guide]({guides}/fr/guide.md) explique le
+reste.
 
 {notes}
 """
+
+
+# A line break inside a paragraph, and not one before a heading, a list, a table, a
+# quote, a block of code, or the address of a link.
+WRAPPED = re.compile(r"(?<=[^\n])\n *(?![#|>\n]|[-*+] |\d+\. |```|\[[^\]]+\]: )(?=\S)")
 
 
 def page(tag: str, version: str, changelog: str) -> str:
@@ -49,7 +57,8 @@ def page(tag: str, version: str, changelog: str) -> str:
     notes = section[1].strip() if section else ""
     if not notes:
         raise SystemExit(f"CHANGELOG.md says nothing about {version}.")
-    return PAGE.format(version=version, notes=notes)
+    text = PAGE.format(version=version, notes=notes, guides=GUIDES.format(version=version))
+    return WRAPPED.sub(" ", text)  # GitHub shows every line break here, unlike in a file
 
 
 if __name__ == "__main__":
