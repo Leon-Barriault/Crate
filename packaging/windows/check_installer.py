@@ -47,11 +47,12 @@ def check(condition: object, otherwise: str) -> None:
         raise SystemExit(f"FAIL {otherwise}")
 
 
-def until(question: Callable[[], object], otherwise: str, seconds: float = 60) -> None:
+def until[T](question: Callable[[], T], otherwise: str, seconds: float = 60) -> T:
     end = time.monotonic() + seconds
-    while not question():
+    while not (answer := question()):
         check(time.monotonic() < end, otherwise)
         time.sleep(0.2)
+    return answer
 
 
 def run(program: Path | str, *arguments: str) -> int:
@@ -84,15 +85,31 @@ def entry(name: str) -> str | None:
         return None
 
 
+def address() -> str | None:
+    """Where the open Crate is. It says so in its note, and empties it at the end."""
+    try:
+        return json.loads(NOTE.read_text("utf-8")).get("address")
+    except (OSError, ValueError):
+        return None
+
+
+def how_many() -> int:
+    """How many of the installed Crate run."""
+    program = APP / "python/pythonw.exe"
+    count = f"@(Get-Process pythonw -ErrorAction Ignore | Where-Object Path -eq '{program}').Count"
+    return int(answer_of("powershell", "-NoProfile", "-Command", count))
+
+
 class Crate:
     """The Crate that is open, asked in the way its own page asks."""
 
     def __init__(self) -> None:
-        # As a person opens it: with the entry in the Start menu.
+        # As an impatient person opens it: twice, with the entry in the Start menu.
         os.startfile(START_MENU)  # noqa: S606
-        until(NOTE.exists, "Crate does not start")
-        parts = urlsplit(json.loads(NOTE.read_text("utf-8"))["address"])
+        os.startfile(START_MENU)  # noqa: S606
+        parts = urlsplit(until(address, "Crate does not start"))
         self._port, self._cookie = parts.port, f"crate_key={parts.query.removeprefix('key=')}"
+        until(lambda: how_many() == 1, "there is more than one Crate")
 
     def _ask(self, method: str, path: str, body: dict | None = None):
         connection = http.client.HTTPConnection("127.0.0.1", self._port, timeout=30)
@@ -172,7 +189,7 @@ def main(installer: Path) -> int:
         (APP / "python/old.dll").touch()
         settings = (REMEMBERED / "settings.json").read_bytes()
         check(install(installer) == 0, "the update failed")
-        check(not NOTE.exists(), "the older Crate is still open")
+        check(not address() and how_many() == 0, "the older Crate is still open")
         left = [str(path) for path in APP.rglob("old.*")]
         check(not left, f"files of the older version are left: {left}")
         check((REMEMBERED / "settings.json").read_bytes() == settings, "the settings changed")
