@@ -28,8 +28,8 @@ Approved artifacts:
 - Tag: v0.1.0, together with
   [261226-albums-to-player](../261226-albums-to-player/gates.md)
 - Ready for Léon: 2026-12-26, 13:45
-- Decision:
-- Decided at:
+- Decision: approve
+- Decided at: 2026-12-26, 13:50
 - Physical checklist: [docs/release-readiness.md](../../../release-readiness.md)
 - Notes:
 

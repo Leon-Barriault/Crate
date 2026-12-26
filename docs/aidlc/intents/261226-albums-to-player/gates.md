@@ -40,8 +40,8 @@ Approved artifacts:
 - Tag: v0.1.0, together with
   [261226-windows-installers](../261226-windows-installers/gates.md)
 - Ready for Léon: 2026-12-26, 13:45
-- Decision:
-- Decided at:
+- Decision: approve
+- Decided at: 2026-12-26, 13:50
 - Physical checklist: [docs/release-readiness.md](../../../release-readiness.md), on
   Léon's laptop, with his own server and player
 - Notes: the installed version, 2026-12-26, 13:25
@@ -49,6 +49,6 @@ Approved artifacts:
 | # | Result |
 |---|---|
 | 1, 3, 4, 8 | Done. Léon signed in, copied an album, ejected the player and played the album: "it works" |
-| 2 | Done in the morning, with Crate started from its code. GitHub checks it with the installed one |
+| 2 | Done. Opened again at 13:49, and the sign-in was still there |
 | 7 | Done for one song that Crate did not copy. A whole album: only with the simulated player |
 | 5, 6, 9 | Not reported. Checked only with the simulated player |
