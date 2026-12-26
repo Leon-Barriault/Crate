@@ -1,0 +1,5 @@
+# Development / CI / test dependencies. Crate itself needs none: it runs on the
+# Python standard library, and `make arch` keeps it that way.
+pytest==9.2.0
+pytest-cov==7.1.0
+ruff==0.17.8

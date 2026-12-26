@@ -1,0 +1,86 @@
+# AGENTS.md: current handoff
+
+Read this file before changing the repository. It records current contracts,
+owner decisions, validation gates, branch policy, and traps that were already
+found.
+
+---
+
+## 1. What this project is
+
+Crate runs on a Windows laptop. It signs in to Plex, shows the albums of the
+user's own server, and copies the chosen ones to an MP3 player that is plugged
+in as a drive.
+
+`README.md` covers use, `ARCHITECTURE.md` the layers, `DEVELOPMENT.md` the local
+workflow, `AI-DLC.md` the lifecycle, and `BRANCHING.md` the branch and release
+model.
+
+---
+
+## 2. Settled owner decisions
+
+Do not re-litigate these unless the owner explicitly asks to change them.
+
+- The original files are the default on the player, FLAC included. MP3 is a
+  setting. Owner decision, December 26, 2026.
+- The licence is MIT. Owner decision, December 26, 2026.
+- The repository follows the development guidelines of Kids Galaxy Projector.
+  See [docs/decisions/0001-adopt-ai-dlc.md](docs/decisions/0001-adopt-ai-dlc.md).
+- The look is inspired by Plexamp. The name, the icon, and every drawing are
+  Crate's own. Do not copy Plexamp's logo or icons.
+
+---
+
+## 3. Security invariants
+
+- The local server listens on `127.0.0.1`, needs the launcher's key, and checks
+  the `Host` header.
+- The Plex token is encrypted on disk. It travels in a header, never in an
+  address, and is never logged.
+- A token is sent only to a server that has identified itself as the expected
+  one.
+- Text from Plex is data. It is never inserted as page code.
+- Crate deletes only files that are in its own record, and never leaves the
+  music folder.
+
+---
+
+## 4. Validation gates
+
+Run this before considering a change complete:
+
+```bash
+make verify
+```
+
+---
+
+## 5. What is known about the real Plex server
+
+Learned from Plex's documentation and from other open-source clients. The
+simulated server in the tests repeats this behavior.
+
+- `/children` answers with 20 songs unless the request says how many it wants.
+- A conversion is refused with 400 unless a decision was asked for first, and
+  unless the request names an MP3 target in `X-Plex-Client-Profile-Extra`.
+- An MP3 file arrives without its ID3 tag, so it is smaller than the size in the
+  library, and it has no name and no cover.
+
+---
+
+## 6. Working method and branch policy
+
+TDD and clean architecture are the default. Prefer small, conventional commits.
+Do not start or leave unrelated work while CI is red.
+
+Follow [AI-DLC.md](AI-DLC.md) and [BRANCHING.md](BRANCHING.md):
+
+- AI proposes. Léon decides. Each activity follows plan, ask, approve, build.
+- Do not write product code for a feature until Léon records Gate 1.
+- Open the pull request into `main`. Keep CI green.
+- Merge to `main` only after Gate 2: Léon's approval, or a written delegation
+  of that approval.
+- Tag releases on `main` as `vX.Y.Z` after Léon's release decision.
+- Keep English and French user-facing text in the same pull request.
+- Delete the short-lived branch after merge.

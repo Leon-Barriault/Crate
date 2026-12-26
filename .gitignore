@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+*.egg-info/
+build/
+dist/
+
+# Nothing private belongs here. Crate keeps its settings and the encrypted Plex
+# token in the user's own app data folder, never next to the code.
+.env
+*.token
+settings.json
+
+# Optional converter a user may drop in
+/tools/ffmpeg*
+
+# IDE and system
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Checks
+.coverage
+.coverage.*
+coverage*.xml
+htmlcov/
+.ruff_cache/
+.pytest_cache/
+
+# Pictures taken by scripts/check_app.py. Regenerable; CI uploads them.
+artifacts/

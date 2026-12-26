@@ -1,0 +1,33 @@
+# Same rules as Kids Galaxy Projector.
+target-version = "py312"
+line-length = 100
+
+[lint]
+select = [
+  "E",    # pycodestyle errors
+  "F",    # pyflakes
+  "W",    # pycodestyle warnings
+  "I",    # isort
+  "UP",   # pyupgrade
+  "B",    # bugbear
+  "SIM",  # simplify
+  "RUF",  # ruff-specific
+  "S",    # flake8-bandit security
+]
+ignore = [
+  "RUF012", # mutable class vars
+]
+
+[lint.per-file-ignores]
+"tests/**" = [
+  "S101",    # assert is fine in tests
+  "S105",    # made-up tokens for the simulated server
+  "S106",
+]
+
+[lint.isort]
+known-first-party = ["crate"]
+
+[format]
+quote-style = "double"
+indent-style = "space"
