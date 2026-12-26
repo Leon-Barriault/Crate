@@ -21,7 +21,7 @@ Approved artifacts:
 
 | Bolt | Pull request | Ready for Léon | Decision | Decided at | Notes |
 |---|---|---|---|---|---|
-| B1 | [#3](https://github.com/Leon-Barriault/Crate/pull/3) | 2026-12-26, 12:05 | | | |
+| B1 | [#3](https://github.com/Leon-Barriault/Crate/pull/3) | 2026-12-26, 12:14 | approve | 2026-12-26, 12:15 | Merge into `main` after #2, so that the installers include it. Both installer checks become required. |
 
 ## Release
 
