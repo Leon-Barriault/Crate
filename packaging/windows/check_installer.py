@@ -58,6 +58,17 @@ def run(program: Path | str, *arguments: str) -> int:
     return subprocess.run([program, *arguments], timeout=300, check=False).returncode  # noqa: S603
 
 
+def install(installer: Path) -> int:
+    """Run the installer. When it fails, its own log says why."""
+    log = Path(tempfile.gettempdir(), "crate-installer.log")
+    log.unlink(missing_ok=True)
+    code = run(installer, *QUIETLY, f"/LOG={log}")
+    if code:
+        print(f"The installer answered {code}. The end of its log:")
+        print(*log.read_text("utf-8-sig", errors="replace").splitlines()[-25:], sep="\n   ")
+    return code
+
+
 def answer_of(program: Path | str, *arguments: str) -> str:
     return subprocess.run(  # noqa: S603
         [program, *arguments], capture_output=True, text=True, timeout=120, check=True
@@ -132,7 +143,7 @@ def main(installer: Path) -> int:
         def songs() -> int:
             return sum(path.suffix in {".flac", ".mp3"} for path in music.rglob("*"))
 
-        check(run(installer, *QUIETLY) == 0, "the installer failed")
+        check(install(installer) == 0, "the installer failed")
         check(START_MENU.exists(), "Crate is not in the Start menu")
         check(entry("DisplayName") == "Crate", "Crate is not in the list of apps")
         check(entry("DisplayVersion") == __version__, "the list of apps has another version")
@@ -160,7 +171,7 @@ def main(installer: Path) -> int:
         (APP / "crate/old.py").touch()
         (APP / "python/old.dll").touch()
         settings = (REMEMBERED / "settings.json").read_bytes()
-        check(run(installer, *QUIETLY) == 0, "the update failed")
+        check(install(installer) == 0, "the update failed")
         check(not NOTE.exists(), "the older Crate is still open")
         left = [str(path) for path in APP.rglob("old.*")]
         check(not left, f"files of the older version are left: {left}")
@@ -172,7 +183,7 @@ def main(installer: Path) -> int:
         plex.bytes_per_second = 20_000
         crate.do("copy", album="100")
         until(crate.is_copying, "nothing is copied")
-        code = run(installer, *QUIETLY)
+        code = install(installer)
         check(code == CANNOT_GO_ON, f"it installed over a Crate that is copying ({code})")
         check(run(entry("UninstallString").strip('"'), *QUIETLY) != 0, "it was removed anyway")
         check(crate.is_copying() and START_MENU.exists(), "the copy was disturbed")
@@ -192,4 +203,5 @@ def main(installer: Path) -> int:
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
     raise SystemExit(main(Path(sys.argv[1]).resolve()))

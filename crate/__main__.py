@@ -19,7 +19,7 @@ from urllib.parse import urlsplit
 
 from . import i18n
 from .factory import build
-from .infrastructure import window
+from .infrastructure import process, window
 from .infrastructure.settings import data_folder
 
 log = logging.getLogger("crate")
@@ -72,7 +72,7 @@ def _remember(path: Path, address: str) -> None:
     """Only this user can read it: it carries the key of the window."""
     path.unlink(missing_ok=True)
     with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as file:
-        json.dump({"address": address, "code": _code()}, file)
+        json.dump({"address": address, "code": _code(), "process": os.getpid()}, file)
 
 
 def _note(path: Path) -> dict:
@@ -94,7 +94,8 @@ def _code() -> str:
 
 
 def _makes_room(address: str, note: Path) -> bool:
-    """Ask an older Crate to end. It refuses while it is copying."""
+    """Ask another Crate to end, and wait until it has. It refuses while it is copying."""
+    number = _note(note).get("process")
     parts = urlsplit(address)
     headers = {"Content-Type": "application/json", "Cookie": f"crate_key={parts.query[4:]}"}
     connection = http.client.HTTPConnection("127.0.0.1", parts.port, timeout=5)
@@ -106,8 +107,12 @@ def _makes_room(address: str, note: Path) -> bool:
         return False
     finally:
         connection.close()
-    for _ in range(100):
-        if not _already_running(note):
+    for _ in range(200):
+        # It stops answering a moment before Windows lets go of its files.
+        ended = (
+            not isinstance(number, int) or number == os.getpid() or not process.is_running(number)
+        )
+        if ended and not _already_running(note):
             return True
         time.sleep(0.05)
     return False
