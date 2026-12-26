@@ -111,6 +111,8 @@ simulated server in the tests repeats this behavior.
   programs. `PROGRAMW6432` names the other one.
 - The Python inside the installer looks only where its `._pth` file says. It ignores
   `PYTHONPATH` and the folder of the script.
+- GitHub runs a step with `bash -e` and without `pipefail`. In `script | tee file`, a
+  script that fails goes unnoticed.
 - Some libraries install a stray package called `tests`. Without
   `tests/__init__.py`, Python finds that one before ours.
 
