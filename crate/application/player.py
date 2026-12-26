@@ -8,7 +8,7 @@ from collections.abc import Callable
 
 from ..domain.errors import CrateError, PlayerAway
 from ..domain.music import Album
-from ..domain.shelf import OtherSong, Shelf, ShelfAlbum, ShelfSong
+from ..domain.shelf import FoundSong, Shelf, ShelfAlbum, ShelfSong, lyrics_without_a_song
 from ..ports import Drive, Drives, News, PlayerFiles, Settings
 from .session import in_background
 
@@ -32,7 +32,7 @@ class Player:
         self._seen: list[Drive] = []
         self._current: Drive | None = None
         self.shelf = Shelf()
-        self.others: list[OtherSong] = []
+        self.others: list[FoundSong] = []
         self.busy: Callable[[], bool] = lambda: False
         self.busy_with: Callable[[str], bool] = lambda album_id: False
 
@@ -97,7 +97,7 @@ class Player:
         except PlayerAway:
             return
         self.shelf, self._current = shelf, drive
-        self._run(lambda: self._find_others(drive, shelf))
+        self._run(lambda: self._find_others(drive))
 
     def _repair(self, drive: Drive, shelf: Shelf) -> None:
         """Make the record match the player: half songs go, deleted ones too."""
@@ -113,13 +113,19 @@ class Player:
         if shelf.to_dict() != before:
             self._files.save(drive, shelf)
 
-    def _find_others(self, drive: Drive, shelf: Shelf) -> None:
+    def _find_others(self, drive: Drive) -> None:
         try:
-            others = self._files.others(drive, shelf)
+            found = self._files.songs(drive)
         except CrateError:
             return
-        if self._current and self._current.id == drive.id and others != self.others:
-            self.others = others
+        with self._lock:
+            if self._current is None or self._current.id != drive.id:
+                return
+            # Compared with the record of this moment: songs may have arrived
+            # while the player was being read.
+            others = self.shelf.others(found)
+            changed, self.others = others != self.others, others
+        if changed:
             self._news.tell("player")
 
     def look_again(self) -> None:
@@ -141,7 +147,7 @@ class Player:
             changed = self.shelf.to_dict() != before
         if changed:
             self._news.tell("shelf")
-        self._find_others(drive, self.shelf)
+        self._find_others(drive)
 
     # ---- changing it
 
@@ -200,6 +206,26 @@ class Player:
                 self.shelf.forget(album_id, key)
             self.save()
         self._news.tell("shelf")
+        self.look()
+
+    def remove_others(self, songs: list[str]) -> None:
+        """Delete songs that Crate did not copy. A person picked them, and said yes.
+
+        Only songs that Crate found by itself are accepted, and never its own:
+        a path that comes from somewhere else is refused.
+        """
+        with self._lock:
+            drive = self._current
+            if drive is None:
+                raise PlayerAway
+            others = {song.path for song in self.shelf.others(self.others)}
+            if not songs or not others.issuperset(songs):
+                raise CrateError("error_not_found")
+            staying = (others - set(songs)) | self.shelf.paths()
+            try:
+                self._files.remove(drive, [*songs, *lyrics_without_a_song(songs, staying)])
+            finally:
+                self._find_others(drive)  # also when only some of them could go
         self.look()
 
     def eject(self) -> None:

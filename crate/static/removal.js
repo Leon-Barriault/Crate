@@ -1,17 +1,23 @@
 // Taking something off the player. It asks once, in its own place.
 
 import { h, icon, write } from "./dom.js";
-import { t } from "./words.js";
+import { count, t } from "./words.js";
 
-/** A size, and a bin that asks. remove() answers whether it worked. */
-export function removal(name, remove) {
+/** A size, and a bin that asks. remove() answers whether it worked.
+ *
+ * What Crate copied is still on the server. The rest is gone for good, and then
+ * the button says so.
+ */
+export function removal(name, remove, forGood = false) {
   const label = (action) => t("named", { action, title: name });
+  const action = forGood ? t("delete") : t("remove");
   const amount = h("em");
-  const bin = h("button.icon-button", { type: "button", title: t("remove"), "aria-label": label(t("remove")) }, icon("remove"));
-  const yes = h("button.text.sure", { type: "button", "aria-label": label(t("remove_sure")) }, t("remove"));
+  const bin = h("button.icon-button", { type: "button", title: action, "aria-label": label(action) }, icon("remove"));
+  const yes = h("button.text.sure", { type: "button" });
   const no = h("button.text", { type: "button", "aria-label": label(t("keep")) }, t("keep"));
   const question = h("span.held-question", { hidden: true }, yes, no);
   const element = h("span.held-tools", {}, amount, bin, question);
+  element.classList.toggle("for-good", forGood);
 
   const ask = asking(question, [amount, bin], no, bin);
   bin.addEventListener("click", () => ask(true));
@@ -28,9 +34,12 @@ export function removal(name, remove) {
     if (done) next?.focus({ preventScroll: true });
     else ask(false);
   });
-  element.paint = (text, busy = false) => {
+  element.paint = (text, busy = false, songs = 1) => {
     write(amount, text);
     bin.disabled = busy;
+    const sure = forGood ? count("delete_sure", songs) : t("remove");
+    write(yes, sure);
+    yes.setAttribute("aria-label", label(forGood ? sure : t("remove_sure")));
   };
   return element;
 }

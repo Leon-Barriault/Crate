@@ -31,7 +31,7 @@ the library, a small check mark means that an album is on the player.
 
 Click the drawn player to see everything on it: every album, its songs, and how
 much room they take. Sort by size to find what takes the most room. Songs that
-you copied yourself are at the bottom. Crate leaves them alone.
+Crate did not copy are at the bottom.
 
 <!-- section: remove -->
 ## Remove an album or a song
@@ -42,8 +42,12 @@ the album first, and press the bin next to the song. Crate asks once.
 You can also do this on the page of an album in the library: point at a song that
 is on the player, and its check mark becomes a bin.
 
-Only songs that Crate copied can be removed. They stay on your server, so you can
-copy them again.
+Songs that Crate copied stay on your server, so you can copy them again.
+
+Songs that Crate did not copy have a bin too, one by one or for a whole folder.
+Crate cannot bring those back, and a player has no recycle bin. That is why the
+button says **Delete for good**. A lyrics file with the same name goes along with
+its song.
 
 <!-- section: format -->
 ## Choose the format

@@ -16,6 +16,8 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   original files are the default. MP3 at 320 or 192 kbps is a setting.
 - See everything on the player with its size, also what Crate did not copy. Remove
   an album or a single song, and eject.
+- Delete songs that Crate did not copy, one by one or by folder. Crate asks each
+  time, because they are gone for good.
 - A copy goes on after the player was unplugged. Half a song never stays behind.
 - English and Canadian French, on the page and in the guides.
 - After an update, opening Crate again replaces the one that is still running.

@@ -1,12 +1,13 @@
 """The record of what Crate put on a player. It travels with the player.
 
-Only what is written here may ever be deleted: whatever else is on the player
-belongs to someone else.
+By itself, Crate deletes only what is written here. Whatever else is on the
+player belongs to someone else, and goes only when a person asks for it.
 """
 
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 
 VERSION = 1
@@ -31,8 +32,8 @@ class ShelfSong:
 
 
 @dataclass(frozen=True)
-class OtherSong:
-    """A song on the player that Crate did not put there."""
+class FoundSong:
+    """A song file on the player, whoever put it there."""
 
     path: str  # below the music folder, with forward slashes
     size: int
@@ -56,6 +57,19 @@ class ShelfAlbum:
     def in_order(self) -> list[tuple[str, ShelfSong]]:
         """The songs as the player lists them: by the name of the file."""
         return sorted(self.songs.items(), key=lambda item: item[1].file.casefold())
+
+
+def lyrics_without_a_song(leaving: Iterable[str], staying: Iterable[str]) -> list[str]:
+    """The lyrics files that nobody needs once these songs are gone.
+
+    Players read them from a file with the name of the song.
+    """
+    needed = {_lyrics(path).casefold() for path in staying}
+    return [file for path in leaving if (file := _lyrics(path)).casefold() not in needed]
+
+
+def _lyrics(path: str) -> str:
+    return f"{path.rpartition('.')[0]}.lrc"
 
 
 def is_safe(path: str) -> bool:
@@ -82,6 +96,20 @@ class Shelf:
     def path(self, album_id: str, song_key: str) -> str | None:
         song = self.song(album_id, song_key)
         return f"{self.albums[album_id].folder}/{song.file}" if song else None
+
+    def paths(self) -> set[str]:
+        """Every file that is Crate's, also the one that is being written."""
+        songs = {
+            f"{album.folder}/{song.file}"
+            for album in self.albums.values()
+            for song in album.songs.values()
+        }
+        return songs | ({self.unfinished} if self.unfinished else set())
+
+    def others(self, found: Iterable[FoundSong]) -> list[FoundSong]:
+        """The songs that are not Crate's. A player does not tell capitals apart."""
+        ours = {path.casefold() for path in self.paths()}
+        return [song for song in found if song.path.casefold() not in ours]
 
     def folders_of_others(self, album_id: str) -> set[str]:
         return {album.folder for key, album in self.albums.items() if key != album_id}

@@ -13,7 +13,7 @@ of the intent's `gates.md`.
 | 4 | Unplug the player, and play the album on it | The songs are in order, each one plays to its end |
 | 5 | Look at the player's own library | Artist, album, titles with accents, and the cover are right |
 | 6 | Unplug the player in the middle of a copy, and plug it back in | Crate says so, and goes on |
-| 7 | Remove the album | It is gone. What was on the player before is still there |
+| 7 | Click the drawn player. Remove the album, then delete one song that Crate did not copy | Both are gone. Everything else is still there |
 | 8 | Eject | Windows says that the player can be unplugged, or the drive disappears |
 | 9 | Switch to French, and do 3 again | No English is left on the page |
 

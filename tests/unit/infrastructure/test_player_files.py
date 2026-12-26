@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from crate.domain.errors import CrateError, NoRoom, PlayerAway, Stopped
-from crate.domain.shelf import OtherSong, Shelf, ShelfAlbum, ShelfSong
+from crate.domain.shelf import FoundSong, Shelf, ShelfAlbum, ShelfSong
 from crate.infrastructure import player_files
 from crate.infrastructure.player_files import PlayerDisk
 from crate.infrastructure.sound.maker import LocalPiece
@@ -139,14 +139,17 @@ def test_a_record_that_was_cut_off_is_replaced_by_the_newer_one(disk, player):
     assert disk.shelf(player).albums == {}
 
 
-def test_songs_of_others_are_found(disk, player, piece):
+def test_every_song_is_found_whoever_put_it_there(disk, player, piece):
     put(disk, player, piece, "Band/Album/01 Été.flac")
     music = Path(player.root, "Music")
     (music / "mine.MP3").write_bytes(b"12345")
     (music / "cover.jpg").write_bytes(b"123")
     (music / "Band" / "Album" / "bonus.m4a").write_bytes(b"1")
-    found = [OtherSong("Band/Album/bonus.m4a", 1), OtherSong("mine.MP3", 5)]
-    assert disk.others(player, shelf()) == found
+    assert disk.songs(player) == [
+        FoundSong("Band/Album/01 Été.flac", piece.size),
+        FoundSong("Band/Album/bonus.m4a", 1),
+        FoundSong("mine.MP3", 5),
+    ]
 
 
 def test_a_player_without_a_music_folder_gets_one(disk, tmp_path, piece):

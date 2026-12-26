@@ -136,7 +136,8 @@ Ceremony scales with the change.
 - Crate never sees the Plex password. The token is encrypted on disk and appears
   in no log, no address, and no commit.
 - The page loads nothing from the internet.
-- Crate deletes only files that Crate wrote, and never leaves the music folder.
+- By itself, Crate deletes only files that Crate wrote. Another song goes only when
+  a person picked it and confirmed. Crate never leaves the music folder.
 
 These rules are part of every Bolt that touches Plex, the local server, or the
 player.
