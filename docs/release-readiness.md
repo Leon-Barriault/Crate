@@ -29,5 +29,4 @@ GitHub tries both out on a clean Windows. These need a person and another comput
 | 10 | `PYTHON` in `packaging/windows/build.py` is the newest 3.14, and the workflow "Installers" names the same one | No known security problem goes out with Crate |
 | 11 | Download the 64-bit installer on a computer that has never seen Crate, and open it | What Windows says is what the README says. Crate opens |
 | 12 | Do 1 and 3 there | The albums appear, and one arrives on the player |
-| 13 | Remove Crate in the settings of Windows, and answer yes | It is gone from the Start menu, and the next installation asks for a sign-in |
-| 14 | Open the 32-bit installer on a 32-bit Windows 10, when there is one | Crate opens. Without such a computer, write down that this was not checked |
+| 13 | Open the 32-bit installer on a 32-bit Windows 10, when there is one | Crate opens. Without such a computer, write down that this was not checked |

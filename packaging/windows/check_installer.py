@@ -9,6 +9,7 @@ installed already, it refuses to run. The Plex server and the player are simulat
 
 from __future__ import annotations
 
+import ctypes
 import http.client
 import json
 import os
@@ -18,6 +19,7 @@ import tempfile
 import time
 import winreg
 from collections.abc import Callable
+from ctypes import wintypes
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -31,7 +33,7 @@ from tests.simulated_plex import Plex  # noqa: E402
 
 LOCAL = Path(os.environ["LOCALAPPDATA"])
 APP, REMEMBERED = LOCAL / "Programs" / "Crate", LOCAL / "Crate"
-NOTE = REMEMBERED / "running.json"
+NOTE, LOG = REMEMBERED / "running.json", REMEMBERED / "crate.log"
 START_MENU = Path(os.environ["APPDATA"], "Microsoft/Windows/Start Menu/Programs/Crate.lnk")
 ENTRY = (
     r"Software\Microsoft\Windows\CurrentVersion\Uninstall"
@@ -40,6 +42,7 @@ ENTRY = (
 QUIETLY = ("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART")
 CANNOT_GO_ON = 7  # what Inno Setup answers when "Preparing to install" says no
 TOPICS = {"status", "library", "player", "shelf", "jobs"}
+WM_GETTEXT, BM_CLICK = 0x000D, 0x00F5
 
 
 def check(condition: object, otherwise: str) -> None:
@@ -83,6 +86,42 @@ def entry(name: str) -> str | None:
             return winreg.QueryValueEx(key, name)[0]
     except FileNotFoundError:
         return None
+
+
+def press(button: str) -> bool:
+    """Press a button in a question about Crate, as a person does."""
+    user32 = ctypes.WinDLL("user32")
+    user32.SendMessageW.argtypes = [
+        wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPVOID
+    ]  # fmt: skip
+    visitor = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    user32.EnumWindows.argtypes = [visitor, wintypes.LPARAM]
+    user32.EnumChildWindows.argtypes = [wintypes.HWND, visitor, wintypes.LPARAM]
+    pressed = []
+
+    def words(handle: int) -> str:
+        text = ctypes.create_unicode_buffer(200)
+        user32.SendMessageW(handle, WM_GETTEXT, len(text), text)
+        return text.value.replace("&", "")
+
+    @visitor
+    def look_at_part(handle: int, _: int) -> bool:
+        if words(handle) == button:
+            pressed.append(handle)
+        return True
+
+    @visitor
+    def look_at_window(handle: int, _: int) -> bool:
+        title = ctypes.create_unicode_buffer(200)
+        user32.GetWindowTextW(wintypes.HWND(handle), title, len(title))
+        if "Crate" in title.value and user32.IsWindowVisible(wintypes.HWND(handle)):
+            user32.EnumChildWindows(handle, look_at_part, 0)
+        return True
+
+    user32.EnumWindows(look_at_window, 0)
+    for handle in pressed:
+        user32.SendMessageW(handle, BM_CLICK, 0, None)
+    return bool(pressed)
 
 
 def address() -> str | None:
@@ -183,6 +222,7 @@ def main(installer: Path) -> int:
         crate.do("copy", album="110")
         crate.do("copy", album="120")
         until(lambda: songs() == 19 and not crate.is_copying(), "the albums do not arrive")
+        check("crate: ready" in LOG.read_text("utf-8"), "Crate does not write its log")
         print("ok   it opens from the Start menu, signs in, and copies two albums")
 
         (APP / "crate/old.py").touch()
@@ -215,6 +255,23 @@ def main(installer: Path) -> int:
         check((REMEMBERED / "settings.json").exists(), "the sign-in is gone without a question")
         check(songs() == 32, "songs are missing on the player")
         print("ok   it is removed, and the music stays")
+
+        check(install(installer) == 0, "it cannot be installed again")
+        removal = subprocess.Popen(  # noqa: S603
+            [entry("UninstallString").strip('"'), "/SILENT", "/NORESTART"]
+        )
+        until(lambda: press("Yes"), "it does not ask about the sign-in")
+
+        def has_ended() -> bool:
+            press("Yes")  # once more, in case Windows was not listening yet
+            return removal.poll() is not None
+
+        until(has_ended, "the second removal does not end")
+        check(removal.returncode == 0, "the second removal failed")
+        until(lambda: not APP.exists(), f"left behind: {list(APP.rglob('*'))[:5]}", 30)
+        check(not REMEMBERED.exists(), "the sign-in is not forgotten")
+        check(songs() == 32, "songs are missing on the player")
+        print("ok   whoever says so is forgotten, and the music stays")
         plex.close()
     return 0
 
