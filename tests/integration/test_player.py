@@ -52,7 +52,9 @@ def test_a_forged_record_cannot_delete_other_files(page, player, tmp_path):
     data = record(player)
     data["albums"]["s/666"] = forged
     data["unfinished"] = "../../precious.flac"
-    (player / "Music" / ".crate.json").write_text(json.dumps(data))
+    # Windows does not let anyone write into a hidden file. Replacing it works.
+    (player / "Music" / "forged").write_text(json.dumps(data))
+    os.replace(player / "Music" / "forged", player / "Music" / ".crate.json")
     os.rename(player, player.with_name("away"))
     look(page)
     os.rename(player.with_name("away"), player)
