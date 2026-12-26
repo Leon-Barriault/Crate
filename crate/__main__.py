@@ -67,8 +67,7 @@ def _open(home: Path, lock: process.Lock) -> None:
     crate = build(home)
     _write(note, {"address": crate.address, "code": _code(), "process": os.getpid()})
     crate.start()
-    if os.environ.get("CRATE_WINDOW") != "none":
-        window.open_window(crate.address)
+    window.open_window(crate.address)
     log.info("ready")
     try:
         crate.run()

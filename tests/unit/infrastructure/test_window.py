@@ -47,9 +47,11 @@ def test_any_browser_is_better_than_none(computer):
     assert (started, pages) == ([], ["http://127.0.0.1:1/"])
 
 
-def test_a_test_opens_no_page_of_someone_else(computer, monkeypatch):
-    _, _, pages = computer
+def test_a_check_can_do_without_windows(computer, monkeypatch):
+    install, started, pages = computer
+    install("PROGRAMFILES", EDGE)
     window.open_page("https://plex.example/")
     monkeypatch.setenv("CRATE_WINDOW", "none")
     window.open_page("https://plex.example/")
-    assert pages == ["https://plex.example/"]
+    window.open_window("http://127.0.0.1:1/")
+    assert (started, pages) == ([], ["https://plex.example/"])

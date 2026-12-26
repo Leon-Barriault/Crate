@@ -23,6 +23,8 @@ BROWSERS = (
 
 
 def open_window(address: str) -> None:
+    if not _is_wanted():
+        return
     for variable, path in BROWSERS:
         browser = Path(os.environ.get(variable, ""), path)
         if os.environ.get(variable) and browser.is_file():
@@ -35,8 +37,13 @@ def open_window(address: str) -> None:
 
 def open_page(address: str) -> None:
     """A page of someone else, in the browser the person uses."""
-    if os.environ.get("CRATE_WINDOW") != "none":
+    if _is_wanted():
         webbrowser.open(address)
+
+
+def _is_wanted() -> bool:
+    """A check of the whole app can do without windows."""
+    return os.environ.get("CRATE_WINDOW") != "none"
 
 
 def say(title: str, text: str) -> None:
