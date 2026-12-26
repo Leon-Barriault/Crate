@@ -5,7 +5,7 @@ import pytest
 from crate.application.player import Player
 from crate.domain.errors import CrateError, PlayerAway
 from crate.domain.music import Album
-from crate.domain.shelf import OtherSong, Shelf, ShelfAlbum, ShelfSong
+from crate.domain.shelf import FoundSong, Shelf, ShelfAlbum, ShelfSong
 from tests.fakes import FakeDrives, FakeFiles, FakeNews, FakeSettings, at_once, drive
 
 
@@ -132,7 +132,7 @@ def test_songs_of_others_are_known_by_name():
     player, _, files = world(drive())
     with_album(files)
     player.look()
-    assert player.others == [OtherSong("Band/Album/mine.mp3", 4)]
+    assert player.others == [FoundSong("Band/Album/mine.mp3", 4)]
 
 
 def test_looking_again_finds_what_came_and_went_without_crate():
@@ -159,6 +159,63 @@ def test_looking_again_waits_while_songs_arrive():
     player.busy = lambda: False
     player.look_again()  # it was pulled out a moment ago
     assert len(player.shelf.albums["s/1"].songs) == 2
+
+
+def test_a_song_of_others_goes_when_a_person_asks_for_it():
+    player, _, files = world(drive())
+    with_album(files)
+    files.disks["p1"] |= {"Band/Album/mine.lrc": "la la", "loose.mp3": "x", "loose.lrc": "la"}
+    player.look()
+    player.remove_others(["Band/Album/mine.mp3"])
+    assert sorted(files.disks["p1"]) == ["Band/Album/01 A.flac", "loose.lrc", "loose.mp3"]
+    assert [song.path for song in player.others] == ["loose.mp3"]
+    assert list(player.shelf.albums) == ["s/1"]
+
+
+@pytest.mark.parametrize(
+    "songs",
+    [
+        [],
+        ["Band/Album/01 A.flac"],  # this one is Crate's
+        ["../../important.mp3"],
+        ["Band/Album/mine.lrc"],
+        ["Band/Album/mine.mp3", "not there.mp3"],
+    ],
+)
+def test_only_what_crate_found_itself_can_go(songs):
+    player, _, files = world(drive())
+    with_album(files)
+    files.disks["p1"]["Band/Album/mine.lrc"] = "la la"
+    player.look()
+    with pytest.raises(CrateError, match="error_not_found"):
+        player.remove_others(songs)
+    assert len(files.disks["p1"]) == 3
+
+
+def test_when_only_some_songs_could_go_the_page_knows_which():
+    player, _, files = world(drive())
+    files.disks["p1"] = {"a.mp3": "1", "b.mp3": "2"}
+    player.look()
+
+    def refuse(drive, paths):
+        del files.disks["p1"]["a.mp3"]
+        raise CrateError("error_player_write")
+
+    files.remove = refuse
+    with pytest.raises(CrateError, match="error_player_write"):
+        player.remove_others(["a.mp3", "b.mp3"])
+    assert [song.path for song in player.others] == ["b.mp3"]
+
+
+def test_nothing_can_go_from_a_player_that_left():
+    player, drives, files = world(drive())
+    files.disks["p1"] = {"a.mp3": "1"}
+    player.look()
+    drives.drives = []
+    player.look()
+    with pytest.raises(PlayerAway):
+        player.remove_others(["a.mp3"])
+    assert files.disks["p1"] == {"a.mp3": "1"}
 
 
 def test_an_album_that_is_being_copied_cannot_be_removed():

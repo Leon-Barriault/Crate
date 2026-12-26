@@ -51,7 +51,8 @@ cover, and it plays from the first to the last second.
 - The page loads nothing from the internet. Fonts and pictures are in the
   repository.
 - Python is the only thing the laptop needs. Nothing else has to be installed.
-- Crate only ever deletes files that Crate itself put on the player.
+- By itself, Crate only ever deletes files that it put on the player. (Léon
+  allowed more on request, see Bolt B2.)
 - English and French change together.
 
 ## What was checked before writing this plan

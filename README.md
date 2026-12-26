@@ -68,8 +68,8 @@ Players that Windows does not show as a drive (MTP) are not supported.
 - You sign in on Plex's own page. Crate never sees your password.
 - The key that Plex gives to Crate is encrypted for your Windows account.
 - Crate talks to Plex and to your server, and to nobody else.
-- Crate deletes only songs that Crate copied. Everything else on the player
-  stays.
+- By itself, Crate touches only the songs it copied. Another song is deleted only
+  when you press its bin and confirm.
 
 ## How this project works
 
