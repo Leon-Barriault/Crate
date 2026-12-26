@@ -81,7 +81,12 @@ simulated server in the tests repeats this behavior.
 
 - An album on its way is in the record too. Show it once.
 - `keyed()` keeps elements between two drawings. Give each row a `paint()` and
-  change texts in place, or a button is replaced under the finger.
+  change texts in place, or a button is replaced under the finger. An element that
+  is moved loses the focus, so those that leave are removed first.
+- Hiding the button that has the focus sends `focusout` at once. Move the focus
+  first, then hide.
+- The `shelf` topic is sent again for each song. Keep it small. The page of the
+  player asks for the details at `/api/contents`.
 - An invisible element still catches clicks. The size of an album lies on top of
   its remove button.
 - A page that is served with `script-src 'self'` cannot run

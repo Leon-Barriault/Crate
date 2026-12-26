@@ -34,6 +34,9 @@ python scripts/demo.py
 
 This starts Crate with invented albums and a folder in place of the player.
 
+Crate reads the page once, when it starts. Start it again to see a change: it
+replaces the one that is running.
+
 Crate reads these variables. They exist for tests and for trying things out:
 
 | Variable | Meaning |

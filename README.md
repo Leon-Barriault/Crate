@@ -29,6 +29,8 @@ in the right order, with its names and its cover.
 
 The [guide](docs/user/en/guide.md) explains the rest in plain words.
 
+To update, run `git pull` in that folder and open Crate again.
+
 ## What it does
 
 - Signs in to Plex once, and finds your server by itself.
@@ -36,7 +38,8 @@ The [guide](docs/user/en/guide.md) explains the rest in plain words.
 - Copies an album or one song: press the button, or drag the cover onto the
   player.
 - Keeps the original files, FLAC included. A setting turns them into MP3.
-- Shows what is on the player and how much room is left, and removes albums.
+- Shows everything on the player and the room it takes, and removes albums or
+  single songs.
 - Goes on by itself when the player was unplugged in the middle of an album.
 - Speaks English and Canadian French.
 

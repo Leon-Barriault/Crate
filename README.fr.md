@@ -29,6 +29,8 @@ baladeur : dans le bon ordre, avec ses titres et sa pochette.
 
 Le [guide](docs/user/fr/guide.md) explique le reste avec des mots simples.
 
+Pour mettre à jour, exécutez `git pull` dans ce dossier et ouvrez Crate de nouveau.
+
 ## Ce que Crate fait
 
 - Se connecte à Plex une seule fois et trouve votre serveur tout seul.
@@ -37,8 +39,8 @@ Le [guide](docs/user/fr/guide.md) explique le reste avec des mots simples.
 - Copie un album ou une chanson : appuyez sur le bouton, ou glissez la pochette
   sur le baladeur.
 - Garde les fichiers originaux, FLAC compris. Un réglage les convertit en MP3.
-- Montre ce qui se trouve sur le baladeur et la place qui reste, et retire des
-  albums.
+- Montre tout ce qui se trouve sur le baladeur et la place que cela prend, et
+  retire des albums ou des chansons.
 - Continue tout seul quand le baladeur a été débranché au milieu d’un album.
 - Parle anglais et français canadien.
 

@@ -29,14 +29,21 @@ more albums while it works. They wait in line.
 The right side shows the room that is left and the albums that Crate copied. In
 the library, a small check mark means that an album is on the player.
 
-Songs that you copied yourself are counted at the bottom. Crate leaves them
-alone.
+Click the drawn player to see everything on it: every album, its songs, and how
+much room they take. Sort by size to find what takes the most room. Songs that
+you copied yourself are at the bottom. Crate leaves them alone.
 
 <!-- section: remove -->
-## Remove an album
+## Remove an album or a song
 
-Point at the album on the right and press the bin. Crate asks once. Only the songs
-that Crate copied are deleted.
+Click the drawn player. Press the bin next to an album. To remove one song, click
+the album first, and press the bin next to the song. Crate asks once.
+
+You can also do this on the page of an album in the library: point at a song that
+is on the player, and its check mark becomes a bin.
+
+Only songs that Crate copied can be removed. They stay on your server, so you can
+copy them again.
 
 <!-- section: format -->
 ## Choose the format

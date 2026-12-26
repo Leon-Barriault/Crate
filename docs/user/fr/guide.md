@@ -31,14 +31,23 @@ d’autres albums pendant ce temps. Ils attendent leur tour.
 Le côté droit montre la place qui reste et les albums que Crate a copiés. Dans la
 bibliothèque, un petit crochet indique qu’un album est sur le baladeur.
 
-Les chansons que vous avez copiées vous-même sont comptées en bas. Crate n’y touche
-pas.
+Cliquez sur le baladeur dessiné pour voir tout ce qu’il contient : chaque album,
+ses chansons et la place qu’elles prennent. Triez par taille pour trouver ce qui
+prend le plus de place. Les chansons que vous avez copiées vous-même sont en bas.
+Crate n’y touche pas.
 
 <!-- section: remove -->
-## Retirer un album
+## Retirer un album ou une chanson
 
-Pointez l’album à droite et appuyez sur la corbeille. Crate demande une
-confirmation. Seules les chansons que Crate a copiées sont supprimées.
+Cliquez sur le baladeur dessiné. Appuyez sur la corbeille à côté d’un album. Pour
+retirer une seule chanson, cliquez d’abord sur l’album, puis appuyez sur la
+corbeille à côté de la chanson. Crate demande une confirmation.
+
+Vous pouvez aussi le faire sur la page d’un album de la bibliothèque : pointez une
+chanson qui est sur le baladeur, et son crochet devient une corbeille.
+
+Seules les chansons que Crate a copiées peuvent être retirées. Elles restent sur
+votre serveur, et vous pouvez donc les copier de nouveau.
 
 <!-- section: format -->
 ## Choisir le format
