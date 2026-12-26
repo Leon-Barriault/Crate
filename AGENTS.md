@@ -92,6 +92,8 @@ simulated server in the tests repeats this behavior.
   is here only after its record was read.
 - On Windows, opening a hidden file for writing fails. The record is written
   under another name and then moved.
+- Some libraries install a stray package called `tests`. Without
+  `tests/__init__.py`, Python finds that one before ours.
 
 ---
 
