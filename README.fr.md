@@ -63,9 +63,8 @@ comme un lecteur (MTP) ne fonctionnent pas.
 
 ## Comment ce projet fonctionne
 
-Crate suit les règles de développement de
-[Kids Galaxy Projector](https://github.com/Leon-Barriault/kids-galaxy-projector).
-Les documents pour les programmeurs sont en anglais.
+Ces documents disent comment Crate est planifié, construit et publié. Ils sont en
+anglais.
 
 | Document | Contenu |
 |---|---|

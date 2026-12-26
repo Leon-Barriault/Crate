@@ -1,8 +1,8 @@
 # Branching and Release Workflow
 
-This repository uses a trunk-based flow on `main`, like Kids Galaxy Projector.
-Day-to-day work, review, and release tags all meet on `main`. The lifecycle
-around that flow is [AI-DLC.md](AI-DLC.md).
+This repository uses a trunk-based flow on `main`. Day-to-day work, review, and
+release tags all meet there. The lifecycle around that flow is
+[AI-DLC.md](AI-DLC.md).
 
 ## Branch roles
 

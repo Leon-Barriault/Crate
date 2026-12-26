@@ -9,7 +9,7 @@ Times are America/Toronto.
 - Decision: approve
 - Decided at: 2026-12-26, 09:38
 - Notes: Léon chose the original files as the default, not MP3, and the MIT
-  licence, not the one of Kids Galaxy. Both are recorded in intent.md.
+  licence. Both are recorded in intent.md.
 
 Approved artifacts:
 

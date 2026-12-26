@@ -25,8 +25,10 @@ Do not re-litigate these unless the owner explicitly asks to change them.
 - The original files are the default on the player, FLAC included. MP3 is a
   setting. Owner decision, December 26, 2026.
 - The licence is MIT. Owner decision, December 26, 2026.
-- The repository follows the development guidelines of Kids Galaxy Projector.
-  See [docs/decisions/0001-adopt-ai-dlc.md](docs/decisions/0001-adopt-ai-dlc.md).
+- The repository follows AI-DLC, with Léon's gates. See
+  [docs/decisions/0001-adopt-ai-dlc.md](docs/decisions/0001-adopt-ai-dlc.md).
+- Crate stands on its own. Its documentation does not refer to other projects of
+  the owner. Owner decision, December 26, 2026.
 - The look is inspired by Plexamp. The name, the icon, and every drawing are
   Crate's own. Do not copy Plexamp's logo or icons.
 

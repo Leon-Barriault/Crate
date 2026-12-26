@@ -1,4 +1,4 @@
-# Same rules as Kids Galaxy Projector.
+# The lint and format rules, in one place.
 target-version = "py312"
 line-length = 100
 

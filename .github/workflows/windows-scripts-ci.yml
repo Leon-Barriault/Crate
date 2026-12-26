@@ -1,6 +1,6 @@
-# Windows script checks, the same as in Kids Galaxy Projector. PSScriptAnalyzer
-# errors fail the job, and each script in scripts/windows that accepts -WhatIf is
-# dry-run with Windows PowerShell 5.1, without any other argument.
+# Windows script checks. PSScriptAnalyzer errors fail the job, and each script in
+# scripts/windows that accepts -WhatIf is dry-run with Windows PowerShell 5.1,
+# without any other argument.
 
 name: Windows scripts CI
 

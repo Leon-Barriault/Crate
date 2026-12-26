@@ -60,8 +60,7 @@ Players that Windows does not show as a drive (MTP) are not supported.
 
 ## How this project works
 
-Crate follows the development guidelines of
-[Kids Galaxy Projector](https://github.com/Leon-Barriault/kids-galaxy-projector).
+These documents say how Crate is planned, built and released.
 
 | Document | What it holds |
 |---|---|

@@ -56,8 +56,7 @@ cover, and it plays from the first to the last second.
 
 ## What was checked before writing this plan
 
-- **The server answers from the laptop.** Plex Media Server 1.43.6, on the home
-  network.
+- **The server answers from the laptop**, on the home network.
 - **The player is an ordinary drive.** `F:`, FAT32, 62 GB, with a `Music`
   folder. No special driver is needed.
 - **Python is on the laptop**, 3.12 and 3.13.
@@ -79,8 +78,8 @@ cover, and it plays from the first to the last second.
 1. **What lands on the player.** The albums looked at are FLAC. Proposed: MP3 at
    320 kbps. **Decision: the original files**, with a setting that turns them
    into MP3. The release check has to show that the player reads FLAC.
-2. **Licence.** The repository is public. Proposed: the same non-commercial
-   licence as Kids Galaxy. **Decision: MIT.**
+2. **Licence.** The repository is public. Proposed: a non-commercial licence.
+   **Decision: MIT.**
 
 ## Specialist notes
 
@@ -109,7 +108,7 @@ cover, and it plays from the first to the last second.
 
 ### Architecture and code quality
 
-- The same layers as Kids Galaxy: domain, application, ports, infrastructure,
+- Clean layers: domain, application, ports, infrastructure,
   API, and one composition root. `make arch` enforces them.
 - Standard library only at run time. Test tools are development dependencies.
 

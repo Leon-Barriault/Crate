@@ -1,5 +1,5 @@
 # Continuous Integration - Crate
-# Follows the same principles as Kids Galaxy Projector:
+# Principles:
 # - Architecture boundaries are enforced automatically
 # - English and French change together
 # - Tests run on Linux and on Windows, where Crate is used

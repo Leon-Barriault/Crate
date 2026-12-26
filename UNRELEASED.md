@@ -22,7 +22,7 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 - `make check-app`: the pages in a real browser, with the keyboard, at 360 pixels,
   with 5,000 albums, and with names that try to be code.
 - A Start menu shortcut, `scripts/windows/crate-shortcut.ps1`.
-- The development guidelines of Kids Galaxy Projector, with the checks that
-  enforce them: lint, architecture boundaries, English and French parity, unit
-  and integration tests, and a dependency audit.
+- Development guidelines, with the checks that enforce them: lint, architecture
+  boundaries, English and French parity, unit and integration tests, and a
+  dependency audit.
 - The approved plan for the first version, in `docs/aidlc/intents/`.
