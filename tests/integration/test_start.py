@@ -8,6 +8,16 @@ import pytest
 from crate import __main__ as start
 from crate import factory, i18n
 from crate.infrastructure import window
+from crate.infrastructure.process import Lock
+
+
+def wait(question):
+    """Not longer than ten seconds, which only a broken Crate needs."""
+    for _ in range(500):
+        if question():
+            return
+        threading.Event().wait(0.02)
+    raise AssertionError("still waiting")
 
 
 @pytest.fixture
@@ -26,17 +36,68 @@ def test_a_second_start_brings_back_the_first_window(opened, monkeypatch, tmp_pa
     monkeypatch.setattr(factory, "LOOK_EVERY", 0.05)
     first = threading.Thread(target=start.main)
     first.start()
-    running = tmp_path / "running.json"
-    for _ in range(200):
-        if opened:
-            break
-        threading.Event().wait(0.02)
+    wait(lambda: opened)
     assert start.main() == 0
     assert opened == [opened[0]] * 2
-    assert json.loads(running.read_text())["address"] == opened[0]
+    assert start._read(tmp_path / start.NOTE)["address"] == opened[0]
     first.join(10)  # nobody looks at it, so it closes by itself
     assert not first.is_alive()
-    assert not running.exists()
+    assert start._read(tmp_path / start.NOTE) == {}
+
+
+@pytest.fixture
+def slow(opened, monkeypatch):
+    """Crates that need a moment to open, as they do after an installation."""
+    real, crates = start.build, []
+
+    def build(home):
+        threading.Event().wait(0.3)
+        crates.append(real(home))
+        return crates[-1]
+
+    monkeypatch.setattr(start, "build", build)
+    return crates
+
+
+def test_two_starts_at_once_open_one_crate(opened, slow):
+    """Someone clicks again, because nothing seems to happen."""
+    starts = [threading.Thread(target=start.main) for _ in range(3)]
+    for one in starts:
+        one.start()
+    wait(lambda: len(opened) == 3)
+    assert len(slow) == 1
+    assert opened == [slow[0].address] * 3
+    slow[0].leaving.set()
+    for one in starts:
+        one.join(10)
+        assert not one.is_alive()
+
+
+def test_the_installer_waits_for_a_crate_that_is_just_opening(opened, slow, monkeypatch, tmp_path):
+    first = threading.Thread(target=start.main)
+    first.start()
+
+    def is_opening():
+        with Lock(tmp_path / start.LOCK) as lock:
+            return not lock.take()
+
+    wait(is_opening)
+    monkeypatch.setattr("sys.argv", ["Crate.pyw", "--quit"])
+    assert start.main() == 0
+    first.join(10)
+    assert not first.is_alive()
+    assert len(slow) == 1
+
+
+def test_a_crate_that_never_answers_is_not_waited_for_forever(opened, monkeypatch, tmp_path):
+    monkeypatch.setattr(start, "PATIENCE", 0.2)
+    with Lock(tmp_path / start.LOCK) as stuck:
+        assert stuck.take()
+        newer, crates = begin(opened, monkeypatch)
+        assert opened == [crates[0].address]
+        crates[0].leaving.set()
+        newer.join(10)
+        assert not newer.is_alive()
 
 
 def begin(opened, monkeypatch):
@@ -48,10 +109,7 @@ def begin(opened, monkeypatch):
     monkeypatch.setattr(start, "build", lambda home: crates.append(real(home)) or crates[-1])
     older = threading.Thread(target=start.main)
     older.start()
-    for _ in range(200):
-        if opened:
-            break
-        threading.Event().wait(0.02)
+    wait(lambda: opened)
     return older, crates
 
 
@@ -62,15 +120,22 @@ def test_after_an_update_the_new_crate_takes_over(opened, monkeypatch, tmp_path)
     newer.start()
     older.join(10)
     assert not older.is_alive()
-    for _ in range(200):
-        if len(opened) == 2:
-            break
-        threading.Event().wait(0.02)
+    wait(lambda: len(opened) == 2)
     assert opened[0] != opened[1]
-    assert json.loads((tmp_path / "running.json").read_text())["address"] == opened[1]
+    assert start._read(tmp_path / start.NOTE)["address"] == opened[1]
     crates[1].leaving.set()
     newer.join(10)
-    assert not (tmp_path / "running.json").exists()
+    assert start._read(tmp_path / start.NOTE) == {}
+
+
+def test_a_crate_from_before_the_lock_is_noticed_too(opened, monkeypatch, tmp_path):
+    older = factory.build(tmp_path, port=0)
+    older.start()
+    note = {"address": older.address, "code": start._code()}
+    (tmp_path / start.NOTE).write_text(json.dumps(note))
+    assert start.main() == 0
+    assert opened == [older.address]
+    older.stop()
 
 
 def test_an_update_waits_until_copying_is_done(opened, monkeypatch):
@@ -85,8 +150,12 @@ def test_an_update_waits_until_copying_is_done(opened, monkeypatch):
 
 def test_the_installer_can_ask_crate_to_end(opened, monkeypatch, tmp_path):
     monkeypatch.setattr("sys.argv", ["Crate.pyw", "--quit"])
+    monkeypatch.setenv("CRATE_HOME", str(tmp_path / "never used"))
     assert start.main() == 0  # nothing is open
-    assert not list(tmp_path.glob("*.log"))  # and nothing is left behind by asking
+    assert not (tmp_path / "never used").exists()  # and nothing is left behind by asking
+    monkeypatch.setenv("CRATE_HOME", str(tmp_path))
+    assert start.main() == 0
+    assert not (tmp_path / "crate.log").exists()
     monkeypatch.setattr("sys.argv", ["Crate.pyw"])
     open_one, crates = begin(opened, monkeypatch)
     monkeypatch.setattr("sys.argv", ["Crate.pyw", "--quit"])
@@ -109,15 +178,18 @@ def test_the_code_is_the_same_until_it_changes():
     [
         "",
         "{}",
+        '{"address": "htt',
+        "[]",
         '{"address": "https://evil.example/"}',
         '{"address": "http://127.0.0.1:9/?key=x"}',
         '{"address": 7}',
     ],
 )
 def test_an_old_note_does_not_stop_a_new_start(tmp_path, text):
-    note = tmp_path / "running.json"
+    note = tmp_path / start.NOTE
     note.write_text(text)
-    assert start._already_running(note) is None
+    with Lock(tmp_path / start.LOCK) as lock:
+        assert start._another(note, lock) is None
 
 
 def test_a_start_that_fails_is_explained(opened, monkeypatch):

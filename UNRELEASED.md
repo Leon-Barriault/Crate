@@ -18,7 +18,8 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
   an album or a single song, and eject.
 - A copy goes on after the player was unplugged. Half a song never stays behind.
 - English and Canadian French, on the page and in the guides.
-- After an update, opening Crate again replaces the one that is still running.
+- Opening Crate again brings back the one that is running. After an update, the newer
+  one takes its place.
 - `make check-app`: the pages in a real browser, with the keyboard, at 360 pixels,
   with 5,000 albums, and with names that try to be code.
 - Installers for 64-bit and 32-bit Windows. They bring their own Python and need no

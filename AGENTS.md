@@ -102,6 +102,9 @@ simulated server in the tests repeats this behavior.
   is here only after its record was read.
 - On Windows, opening a hidden file for writing fails. The record is written
   under another name and then moved.
+- Two starts at the same moment are normal: someone clicks again when nothing seems
+  to happen. The lock decides who goes first. The note says where the other one is,
+  and can be read while it is only half written.
 - A program stops answering before Windows lets go of its files. Whoever replaces
   them waits until the process has ended.
 - To a 32-bit program on 64-bit Windows, `PROGRAMFILES` is the folder for 32-bit
