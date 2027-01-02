@@ -48,14 +48,19 @@ class Routes:
         self.news = news
         self._topics: dict[str, Callable[[], Any]] = {
             "status": self._status,
-            "library": lambda: {"count": len(session.albums())},
+            "library": lambda: {
+                "count": len(session.albums()),
+                "playlists": len(session.playlists()),
+            },
             "player": lambda: present.player(player),
             "shelf": lambda: present.shelf(player),
             "jobs": lambda: present.jobs(queue),
         }
         self._gets: dict[str, Callable[[dict[str, str]], Any]] = {
             "/api/library": lambda q: [present.album(a) for a in session.albums()],
+            "/api/playlists": lambda q: [present.playlist(p) for p in session.playlists()],
             "/api/album": lambda q: present.album_page(session.album(_text(q, "key"))),
+            "/api/playlist": lambda q: present.playlist_page(session.playlist(_text(q, "key"))),
             "/api/search": lambda q: present.found(session.search(_text(q, "q"))),
             "/api/contents": lambda q: present.contents(player),
             "/api/picture": self._picture,
@@ -123,6 +128,8 @@ class Routes:
         self._end()
 
     def _copy(self, body: dict) -> dict:
+        if body.get("playlist"):
+            return {"job": self._queue.add_playlist(_text(body, "playlist"), _songs(body)).id}
         return {"job": self._queue.add(_text(body, "album"), _songs(body)).id}
 
     def _change_settings(self, body: dict) -> None:

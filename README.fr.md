@@ -50,10 +50,10 @@ Crate de nouveau.
 ## Ce que Crate fait
 
 - Se connecte à Plex une seule fois et trouve votre serveur tout seul.
-- Montre vos albums et vos artistes par pochette, et cherche des albums, des
-  artistes et des chansons.
-- Copie un album ou une chanson : appuyez sur le bouton, ou glissez la pochette
-  sur le baladeur.
+- Montre vos albums, vos artistes et vos listes de lecture par pochette, et
+  cherche des albums, des artistes, des chansons et des listes de lecture.
+- Copie un album, une liste de lecture ou une chanson : appuyez sur le bouton,
+  ou glissez la pochette sur le baladeur.
 - Garde les fichiers originaux, FLAC compris. Un réglage les convertit en MP3.
 - Copie les paroles synchronisées dans un fichier `.lrc` à côté de chaque
   chanson. Un réglage permet de ne pas le faire.
@@ -66,8 +66,7 @@ Crate de nouveau.
 
 ## Ce que Crate ne fait pas
 
-Crate ne joue pas la musique, ne copie pas les listes de lecture et ne
-synchronise pas le baladeur tout seul. Les baladeurs que Windows ne montre pas
+Crate ne joue pas la musique et ne synchronise pas le baladeur tout seul. Les baladeurs que Windows ne montre pas
 comme un lecteur (MTP) ne fonctionnent pas.
 
 ## Votre compte et vos fichiers

@@ -287,7 +287,14 @@ def french_leaves_no_english_behind(browser: Browser) -> None:
     check(page.evaluate("document.documentElement.lang") == "fr-CA", "the language is not named")
     world.sign_in()
     leftovers("the library")
-    for address in ("#/artists", "#/artist/artist-halden-radio", "#/album/210", "#/search/moon"):
+    for address in (
+        "#/artists",
+        "#/artist/artist-halden-radio",
+        "#/album/210",
+        "#/playlists",
+        "#/playlist/900",
+        "#/search/moon",
+    ):
         world.go(address)
         leftovers(address)
     (world.player / "Music" / "Côté A.mp3").write_bytes(b"1")
@@ -333,9 +340,17 @@ def a_small_window_shows_everything(browser: Browser) -> None:
         page.locator(".white").wait_for()
         fits("the first page")
         world.sign_in()
-        for address in ("#/", "#/artists", "#/artist/artist-halden-radio", "#/album/170"):
+        for address in (
+            "#/",
+            "#/artists",
+            "#/playlists",
+            "#/artist/artist-halden-radio",
+            "#/album/170",
+            "#/playlist/900",
+        ):
             world.go(address)
             fits(address)
+        world.go("#/album/170")
         page.locator(".act").click()
         page.locator(".act[data-state=there]").wait_for()
         fits("an album on the player")
@@ -425,6 +440,23 @@ def five_thousand_albums_are_no_burden(browser: Browser) -> None:
     world.close()
 
 
+def one_press_puts_a_playlist_on_the_player(browser: Browser) -> None:
+    world = World(browser).sign_in()
+    page = world.page
+    world.go("#/playlists")
+    page.locator(".card b", has_text="Road trip").wait_for()
+    world.go("#/playlist/900")
+    page.locator(".act[data-state=ready]").click()
+    page.locator(".act[data-state=there]").wait_for()
+    songs = sorted(p.name for p in (world.player / "Music" / "Playlists" / "Road trip").iterdir())
+    check("Playlist.m3u8" in songs and len(songs) == 5, f"wrong playlist files: {songs}")
+    check(songs[0].startswith("01 "), f"playlist is not in order: {songs}")
+    world.go("#/player")
+    page.locator(".held", has_text="Road trip").wait_for()
+    check(world.trouble == [], str(world.trouble))
+    world.close()
+
+
 def with_reduced_motion_nothing_moves(browser: Browser) -> None:
     world = World(browser, reduced_motion="reduce").sign_in()
     page = world.page
@@ -449,6 +481,7 @@ def with_reduced_motion_nothing_moves(browser: Browser) -> None:
 
 CHECKS = [
     one_press_puts_an_album_on_the_player,
+    one_press_puts_a_playlist_on_the_player,
     an_album_can_be_dragged_and_removed,
     everything_on_the_player_can_be_seen_and_removed,
     the_keyboard_is_enough,

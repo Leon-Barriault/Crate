@@ -8,8 +8,16 @@ from collections.abc import Callable
 
 from ..domain.errors import CrateError, PlayerAway
 from ..domain.lyrics import beside
-from ..domain.music import Album
-from ..domain.shelf import FoundSong, Shelf, ShelfAlbum, ShelfSong, lyrics_without_a_song
+from ..domain.music import Album, Playlist
+from ..domain.naming import LISTING
+from ..domain.shelf import (
+    FoundSong,
+    Shelf,
+    ShelfAlbum,
+    ShelfPlaylist,
+    ShelfSong,
+    lyrics_without_a_song,
+)
 from ..ports import Drive, Drives, News, PlayerFiles, Settings
 from .session import in_background
 
@@ -116,6 +124,19 @@ class Player:
                     shelf.forget(album_id, key)
                 elif song.lyrics and beside(song.file).casefold() not in there:
                     song.lyrics = 0
+        for playlist_id, playlist in list(shelf.playlists.items()):
+            there = {name.casefold() for name in self._files.names(drive, playlist.folder)}
+            for key, song in list(playlist.songs.items()):
+                path = f"{playlist.folder}/{song.file}"
+                if song.file.casefold() not in there:
+                    if song.lyrics:
+                        self._files.remove(drive, [beside(path)])
+                    shelf.forget(playlist_id, key)
+                elif song.lyrics and beside(song.file).casefold() not in there:
+                    song.lyrics = 0
+            held = shelf.playlists.get(playlist_id)
+            if held and held.listing and held.listing.casefold() not in there:
+                held.listing = ""
         if shelf.to_dict() != before:
             self._files.save(drive, shelf)
 
@@ -171,6 +192,37 @@ class Player:
             self.save()
         self._news.tell("shelf")
 
+    def record_playlist(
+        self, playlist_id: str, playlist: Playlist, folder: str, key: str, song: ShelfSong
+    ) -> None:
+        """Write down that a song of a playlist is now on the player."""
+        with self._lock:
+            entry = self.shelf.playlists.get(playlist_id)
+            if entry is None:
+                entry = ShelfPlaylist(playlist.title, folder)
+                self.shelf.playlists[playlist_id] = entry
+            entry.title, entry.cover = playlist.title, playlist.cover
+            entry.colors, entry.added = list(playlist.colors), playlist.added
+            entry.smart = playlist.smart
+            before = entry.songs.get(key)
+            entry.songs[key] = song
+            if before is None or before.file != song.file:
+                entry.listing = ""
+            self.shelf.unfinished = None
+            self.save()
+        self._news.tell("shelf")
+
+    def record_listing(self, playlist_id: str) -> None:
+        """Write down that the playlist listing is now on the player."""
+        with self._lock:
+            entry = self.shelf.playlists.get(playlist_id)
+            if entry is None:
+                raise CrateError("error_not_found")
+            entry.listing = LISTING
+            self.shelf.unfinished = None
+            self.save()
+        self._news.tell("shelf")
+
     def begin(self, path: str) -> None:
         """Write down which file is about to be written.
 
@@ -195,25 +247,33 @@ class Player:
         self._files.save(self._current, self.shelf)
 
     def remove(self, album_id: str, songs: list[str] | None = None) -> None:
-        """Take an album off, or some songs of it. Only files that Crate wrote are deleted."""
+        """Take an album or a playlist off, or some songs of it.
+
+        Only files that Crate wrote are deleted. Album copies of a song stay
+        when a playlist goes, and the other way round.
+        """
         with self._lock:
-            drive, album = self._current, self.shelf.albums.get(album_id)
+            drive = self._current
             if drive is None:
                 raise PlayerAway
-            if album is None:
+            holder = self.shelf.albums.get(album_id) or self.shelf.playlists.get(album_id)
+            if holder is None:
                 raise CrateError("error_not_found")
-            if self.busy_with(album_id):
+            if self.busy_with(album_id) and not getattr(self, "_aligning", False):
                 raise CrateError("error_busy")
-            keys = list(album.songs) if songs is None else songs
-            if not keys or any(key not in album.songs for key in keys):
+            keys = list(holder.songs) if songs is None else songs
+            if not keys or any(key not in holder.songs for key in keys):
                 raise CrateError("error_not_found")
-            leaving = [f"{album.folder}/{album.songs[key].file}" for key in keys]
+            leaving = [f"{holder.folder}/{holder.songs[key].file}" for key in keys]
             ours = [
-                path for key, path in zip(keys, leaving, strict=True) if album.songs[key].lyrics
+                path for key, path in zip(keys, leaving, strict=True) if holder.songs[key].lyrics
             ]
+            listing = getattr(holder, "listing", "")
+            if listing and (songs is None or len(keys) == len(holder.songs)):
+                leaving.append(f"{holder.folder}/{listing}")
             staying = [
                 f"{other.folder}/{song.file}"
-                for other_id, other in self.shelf.albums.items()
+                for other_id, other in (*self.shelf.albums.items(), *self.shelf.playlists.items())
                 for song_key, song in other.songs.items()
                 if not (other_id == album_id and song_key in keys)
             ]
@@ -221,9 +281,25 @@ class Player:
             self._files.remove(drive, [*leaving, *lyrics_without_a_song(ours, staying)])
             for key in keys:
                 self.shelf.forget(album_id, key)
+            left = self.shelf.playlists.get(album_id)
+            if left and left.songs and songs is not None:
+                self._write_listing(drive, album_id, left)
             self.save()
         self._news.tell("shelf")
         self.look()
+
+    def _write_listing(self, drive, playlist_id: str, playlist: ShelfPlaylist) -> None:
+        from ..domain.naming import playlist_listing
+
+        songs = [
+            (0, "", song.title or song.file.rpartition(".")[0], song.file)
+            for _, song in playlist.in_order()
+        ]
+        path = f"{playlist.folder}/{LISTING}"
+        self.begin(path)
+        self._files.put_text(drive, path, playlist_listing(songs))
+        playlist.listing = LISTING
+        self.shelf.unfinished = None
 
     def remove_others(self, songs: list[str]) -> None:
         """Delete songs that Crate did not copy. A person picked them, and said yes.

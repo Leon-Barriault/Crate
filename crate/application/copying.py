@@ -19,8 +19,25 @@ from dataclasses import dataclass, field
 from ..domain.errors import CrateError, NoRoom, PlayerAway, ServerAway, Stopped
 from ..domain.formats import Format, Recipe, recipe_for
 from ..domain.lyrics import beside, timed
-from ..domain.music import AlbumPage, Song, SoundFile, in_album_order, tags_for
-from ..domain.naming import album_folder, song_file, unique
+from ..domain.music import (
+    Album,
+    AlbumPage,
+    PlaylistPage,
+    PlaylistSong,
+    Song,
+    SoundFile,
+    in_album_order,
+    tags_for,
+)
+from ..domain.naming import (
+    LISTING,
+    album_folder,
+    playlist_folder,
+    playlist_listing,
+    playlist_song_file,
+    song_file,
+    unique,
+)
 from ..domain.shelf import ShelfSong
 from ..ports import News, Piece, PlayerFiles, Settings, SongMaker
 from .player import Player
@@ -43,6 +60,9 @@ class Step:
 
     song: Song
     recipe: Recipe
+    item: str = ""  # the place in a playlist; empty for an album
+    place: int = 0
+    album: Album | None = None
     state: str = "waiting"  # waiting, fetching, writing, done, failed
     fetched: float = 0.0
     written: float = 0.0
@@ -58,11 +78,12 @@ class Job:
     """One album, or some of its songs."""
 
     id: int
-    page: AlbumPage
+    page: AlbumPage | PlaylistPage
     album_id: str
     format: Format
     player_id: str
     songs: tuple[str, ...]  # the songs asked for
+    kind: str = "album"  # album, or playlist
     state: str = "queued"  # queued, working, paused, done, failed
     steps: list[Step] = field(default_factory=list)
     error: CrateError | None = None
@@ -119,13 +140,35 @@ class CopyQueue:
         if not songs:
             raise CrateError("error_not_found")
         album_id = f"{self._session.server.id}/{album_key}"
+        return self._enqueue(page, album_id, drive.id, songs, "album")
+
+    def add_playlist(self, playlist_key: str, song_keys: list[str] | None = None) -> Job:
+        """Put a playlist, or some of its songs, in the queue."""
+        drive = self._player.current
+        if drive is None:
+            raise PlayerAway
+        page = self._session.playlist(playlist_key)
+        songs = tuple(s.item for s in page.songs if song_keys is None or s.item in song_keys)
+        if not songs:
+            raise CrateError("error_not_found")
+        playlist_id = f"{self._session.server.id}/playlist/{playlist_key}"
+        return self._enqueue(page, playlist_id, drive.id, songs, "playlist")
+
+    def _enqueue(
+        self,
+        page: AlbumPage | PlaylistPage,
+        album_id: str,
+        player_id: str,
+        songs: tuple[str, ...],
+        kind: str,
+    ) -> Job:
         with self._change:
             for job in self._jobs:
                 # Pressing twice is not asking for two copies.
                 if job.album_id == album_id and job.state == "queued":
                     job.songs = tuple(dict.fromkeys(job.songs + songs))
                     return job
-            job = Job(next(self._ids), page, album_id, self.format, drive.id, songs)
+            job = Job(next(self._ids), page, album_id, self.format, player_id, songs, kind=kind)
             self._jobs = [j for j in self._jobs if not (j.album_id == album_id and j.error)]
             self._jobs.append(job)
             self._change.notify_all()
@@ -253,17 +296,23 @@ class CopyQueue:
 
     def _copy(self, job: Job) -> None:
         self._wait_for_player(job)
+        if job.kind == "playlist":
+            self._align_playlist(job)
         job.steps = self._missing(job)
         waiting = self._lyrics_waiting(job)
         if not job.steps and not waiting:
+            if job.kind == "playlist":
+                self._write_listing(job)
             return
         self._check_room(job, waiting)
         if not job.steps:
             self._write_waiting_lyrics(job, waiting)
+            if job.kind == "playlist":
+                self._write_listing(job)
             return
         server = self._session.server
-        cover = self._cover(job)
-        tags = [tags_for(job.page, step.song) for step in job.steps]
+        covers = [self._cover(job, step) for step in job.steps]
+        tags = [self._tags(job, step) for step in job.steps]
 
         def prepare(index: int) -> Piece:
             step = job.steps[index]
@@ -276,7 +325,13 @@ class CopyQueue:
                 self._news.tell("jobs")
 
             return self._maker.make(
-                server, step.song, step.recipe, tags[index], cover, progress, job.stop.is_set
+                server,
+                step.song,
+                step.recipe,
+                tags[index],
+                covers[index],
+                progress,
+                job.stop.is_set,
             )
 
         pieces: dict[int, Future[Piece]] = {}
@@ -289,6 +344,8 @@ class CopyQueue:
                 if index in pieces:
                     self._finish(job, step, pieces.pop(index))
             self._write_waiting_lyrics(job, waiting)
+            if job.kind == "playlist" and not job.failed:
+                self._write_listing(job)
         finally:
             # Songs prepared ahead of a stop are never written.
             for piece in pieces.values():
@@ -317,9 +374,10 @@ class CopyQueue:
                     self._wait_for_player(job)
             while True:
                 try:
-                    path = self._player.shelf.path(job.album_id, step.song.key)
+                    key = step.item or step.song.key
+                    path = self._player.shelf.path(job.album_id, key)
                     if path:
-                        self._place_lyrics(job, step.song, path)
+                        self._place_lyrics(job, step.song, path, key)
                     return
                 except PlayerAway:
                     self._wait_for_player(job)
@@ -339,15 +397,26 @@ class CopyQueue:
         if drive is None or drive.id != job.player_id:
             raise PlayerAway
         shelf, song = self._player.shelf, step.song
-        entry = shelf.albums.get(job.album_id)
-        folder = (
-            entry.folder
-            if entry
-            else album_folder(job.page.album, shelf.folders_of_others(job.album_id))
-        )
-        old = shelf.path(job.album_id, song.key)
-        previous = shelf.song(job.album_id, song.key)
-        name = song_file(job.page, song, step.recipe.extension)
+        key = step.item or song.key
+        if job.kind == "playlist":
+            entry = shelf.playlists.get(job.album_id)
+            folder = (
+                entry.folder
+                if entry
+                else playlist_folder(job.page.playlist, shelf.folders_of_others(job.album_id))
+            )
+            item = PlaylistSong(key, song, step.album or job.page.album)
+            name = playlist_song_file(step.place, item, step.recipe.extension)
+        else:
+            entry = shelf.albums.get(job.album_id)
+            folder = (
+                entry.folder
+                if entry
+                else album_folder(job.page.album, shelf.folders_of_others(job.album_id))
+            )
+            name = song_file(job.page, song, step.recipe.extension)
+        old = shelf.path(job.album_id, key)
+        previous = shelf.song(job.album_id, key)
         # What is already there belongs to someone else, unless it is this song.
         taken = self._files.names(drive, folder) - {old.rpartition("/")[2] if old else ""}
         path = f"{folder}/{unique(name, taken)}"
@@ -367,7 +436,10 @@ class CopyQueue:
             self._player.give_up()
             raise
         written = ShelfSong(path.rpartition("/")[2], size, job.format.value, song.title)
-        self._player.record(job.album_id, job.page.album, folder, song.key, written)
+        if job.kind == "playlist":
+            self._player.record_playlist(job.album_id, job.page.playlist, folder, key, written)
+        else:
+            self._player.record(job.album_id, job.page.album, folder, song.key, written)
         if old and old != path:
             gone = [old]
             old_words = beside(old)
@@ -382,6 +454,28 @@ class CopyQueue:
     def _missing(self, job: Job) -> list[Step]:
         """The songs asked for that are not on the player yet."""
         steps = []
+        if job.kind == "playlist":
+            library = self._session.library.key if self._session.library else ""
+            for place, item in enumerate(job.page.songs, 1):
+                if item.item not in job.songs:
+                    continue
+                if item.library and library and item.library != library:
+                    error = CrateError("error_other_library")
+                    failed = Step(item.song, NOTHING, item.item, place, item.album)
+                    failed.state, failed.error = "failed", error
+                    steps.append(failed)
+                    continue
+                if self._player.shelf.has(job.album_id, item.item, job.format.value):
+                    continue
+                recipe = recipe_for(item.song, job.format)
+                if recipe:
+                    steps.append(Step(item.song, recipe, item.item, place, item.album))
+                else:
+                    error = CrateError("error_no_file")
+                    failed = Step(item.song, NOTHING, item.item, place, item.album)
+                    failed.state, failed.error = "failed", error
+                    steps.append(failed)
+            return steps
         for song in in_album_order(job.page.songs):
             if song.key not in job.songs:
                 continue
@@ -395,7 +489,7 @@ class CopyQueue:
                 steps.append(Step(song, NOTHING, state="failed", error=error))
         return steps
 
-    def _check_room(self, job: Job, waiting: list[Song] | None = None) -> None:
+    def _check_room(self, job: Job, waiting: list[tuple[Song, str]] | None = None) -> None:
         """All or nothing: half an album is worse than a clear answer."""
         self._player.look()
         drive = self._player.current
@@ -405,14 +499,14 @@ class CopyQueue:
         for step in job.steps:
             clusters = -(-step.recipe.size // drive.cluster)
             needed += clusters * drive.cluster
-            replaced = self._player.shelf.song(job.album_id, step.song.key)
+            replaced = self._player.shelf.song(job.album_id, step.item or step.song.key)
             needed -= replaced.size if replaced else 0
             needed -= replaced.lyrics if replaced else 0
             words = self._words(job, step.song)
             if words:
                 size = len(words.encode("utf-8"))
                 needed += -(-size // drive.cluster) * drive.cluster
-        for song in waiting or []:
+        for song, _ in waiting or []:
             words = self._words(job, song)
             if words:
                 size = len(words.encode("utf-8"))
@@ -420,24 +514,32 @@ class CopyQueue:
         if needed > drive.free:
             raise NoRoom(needed - drive.free)
 
-    def _lyrics_waiting(self, job: Job) -> list[Song]:
+    def _lyrics_waiting(self, job: Job) -> list[tuple[Song, str]]:
         """Songs already on the player that still need a lyrics file."""
         if not self.lyrics_on:
             return []
         waiting = []
+        if job.kind == "playlist":
+            for item in job.page.songs:
+                if item.item not in job.songs:
+                    continue
+                entry = self._player.shelf.song(job.album_id, item.item)
+                if entry and entry.format == job.format.value and not entry.lyrics:
+                    waiting.append((item.song, item.item))
+            return waiting
         for song in in_album_order(job.page.songs):
             if song.key not in job.songs:
                 continue
             entry = self._player.shelf.song(job.album_id, song.key)
             if entry and entry.format == job.format.value and not entry.lyrics:
-                waiting.append(song)
+                waiting.append((song, song.key))
         return waiting
 
-    def _write_waiting_lyrics(self, job: Job, waiting: list[Song]) -> None:
-        for song in waiting:
-            path = self._player.shelf.path(job.album_id, song.key)
+    def _write_waiting_lyrics(self, job: Job, waiting: list[tuple[Song, str]]) -> None:
+        for song, key in waiting:
+            path = self._player.shelf.path(job.album_id, key)
             if path:
-                self._place_lyrics(job, song, path)
+                self._place_lyrics(job, song, path, key)
 
     def _words(self, job: Job, song: Song) -> str | None:
         if not self.lyrics_on:
@@ -451,7 +553,7 @@ class CopyQueue:
                 job.words[song.key] = None
         return job.words[song.key]
 
-    def _place_lyrics(self, job: Job, song: Song, path: str) -> None:
+    def _place_lyrics(self, job: Job, song: Song, path: str, key: str | None = None) -> None:
         """Write the lyrics file after the song is complete. Never fail the song."""
         words = self._words(job, song)
         if not words:
@@ -461,7 +563,8 @@ class CopyQueue:
             raise PlayerAway
         target = beside(path)
         folder, name = target.rpartition("/")[0], target.rpartition("/")[2]
-        entry = self._player.shelf.song(job.album_id, song.key)
+        key = key or song.key
+        entry = self._player.shelf.song(job.album_id, key)
         taken = {n.casefold() for n in self._files.names(drive, folder)}
         if name.casefold() in taken and not (entry and entry.lyrics):
             return
@@ -476,7 +579,10 @@ class CopyQueue:
             return
         if entry:
             written = ShelfSong(entry.file, entry.size, entry.format, entry.title, size)
-            self._player.record(job.album_id, job.page.album, folder, song.key, written)
+            if job.kind == "playlist":
+                self._player.record_playlist(job.album_id, job.page.playlist, folder, key, written)
+            else:
+                self._player.record(job.album_id, job.page.album, folder, key, written)
 
     def fill_lyrics(self) -> None:
         """Add missing lyrics files for songs Crate already copied."""
@@ -504,6 +610,31 @@ class CopyQueue:
                             return
                         except CrateError as error:
                             log.info("no lyrics for %s: %s", song.title, error.key)
+            for playlist_id, playlist in list(self._player.shelf.playlists.items()):
+                playlist_key = playlist_id.partition("/playlist/")[2]
+                try:
+                    page = self._session.playlist(playlist_key)
+                except CrateError:
+                    continue
+                job = Job(
+                    0,
+                    page,
+                    playlist_id,
+                    self.format,
+                    drive.id,
+                    tuple(playlist.songs),
+                    kind="playlist",
+                )
+                for item in page.songs:
+                    entry = playlist.songs.get(item.item)
+                    if entry and not entry.lyrics:
+                        path = f"{playlist.folder}/{entry.file}"
+                        try:
+                            self._place_lyrics(job, item.song, path, item.item)
+                        except PlayerAway:
+                            return
+                        except CrateError as error:
+                            log.info("no lyrics for %s: %s", item.song.title, error.key)
         except CrateError as error:
             log.info("lyrics were not filled: %s", error.key)
         finally:
@@ -512,15 +643,76 @@ class CopyQueue:
     def fill_lyrics_later(self) -> None:
         threading.Thread(target=self.fill_lyrics, daemon=True).start()
 
-    def _cover(self, job: Job) -> bytes | None:
+    def _cover(self, job: Job, step: Step | None = None) -> bytes | None:
         """Music without a cover is better than no music."""
-        if not job.page.album.cover:
+        path = (step.album.cover if step and step.album else "") or job.page.album.cover
+        title = (step.album.title if step and step.album else "") or job.page.album.title
+        if not path:
             return None
         try:
-            return self._session.picture(job.page.album.cover, COVER_SIZE)
+            return self._session.picture(path, COVER_SIZE)
         except CrateError as error:
-            log.info("no cover for %s: %s", job.page.album.title, error.key)
+            log.info("no cover for %s: %s", title, error.key)
             return None
+
+    def _tags(self, job: Job, step: Step):
+        if job.kind == "playlist" and step.album:
+            return tags_for(AlbumPage(step.album, (step.song,)), step.song)
+        return tags_for(job.page, step.song)
+
+    def _align_playlist(self, job: Job) -> None:
+        """Bring a playlist already on the player in line with Plex."""
+        entry = self._player.shelf.playlists.get(job.album_id)
+        if entry is None:
+            return
+        wanted = [item.item for item in job.page.songs]
+        have = [key for key, _ in entry.in_order()]
+        gone = [key for key in have if key not in wanted]
+        self._player._aligning = True
+        try:
+            if gone:
+                self._player.remove(job.album_id, gone)
+                entry = self._player.shelf.playlists.get(job.album_id)
+                have = [key for key, _ in entry.in_order()] if entry else []
+            kept = [key for key in wanted if key in have]
+            if have != kept and self._player.shelf.playlists.get(job.album_id):
+                self._player.remove(job.album_id)
+        finally:
+            self._player._aligning = False
+
+    def _write_listing(self, job: Job) -> None:
+        """The listing goes last, so a half playlist never looks finished."""
+        entry = self._player.shelf.playlists.get(job.album_id)
+        drive = self._player.current
+        if entry is None or drive is None or drive.id != job.player_id:
+            return
+        if any(item.item not in entry.songs for item in job.page.songs if item.item in job.songs):
+            return
+        songs = []
+        by_file = {song.file: song for song in entry.songs.values()}
+        for item in job.page.songs:
+            held = entry.songs.get(item.item)
+            if held:
+                songs.append((item.song.seconds, item.song.artist, item.song.title, held.file))
+        if not songs:
+            songs = [
+                (0, "", song.title, name) for name, song in ((s.file, s) for s in by_file.values())
+            ]
+        path = f"{entry.folder}/{LISTING}"
+        while True:
+            if job.stop.is_set():
+                raise Stopped
+            drive = self._player.current
+            if drive is None or drive.id != job.player_id:
+                self._wait_for_player(job)
+                continue
+            try:
+                self._player.begin(path)
+                self._files.put_text(drive, path, playlist_listing(songs))
+                self._player.record_listing(job.album_id)
+                return
+            except PlayerAway:
+                self._wait_for_player(job)
 
     def _wait_for_player(self, job: Job) -> None:
         """Hold the album until its player is back."""

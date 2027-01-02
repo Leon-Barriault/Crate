@@ -5,6 +5,7 @@ from __future__ import annotations
 import http.client
 import json
 import logging
+import re
 import time
 import uuid
 from collections.abc import Iterator
@@ -13,14 +14,25 @@ from urllib.parse import quote, urlencode
 
 from ...domain.errors import CrateError, NotSignedIn, ServerAway, Stopped
 from ...domain.lyrics import from_plex, pick_stream, stream_key
-from ...domain.music import Album, AlbumPage, Found, Library, Song, SoundFile
+from ...domain.music import (
+    Album,
+    AlbumPage,
+    Found,
+    Library,
+    Playlist,
+    PlaylistPage,
+    PlaylistSong,
+    Song,
+    SoundFile,
+)
 from ...ports import Progress, ServerCard, Stop
 from .http import Client, Reply
 from .identity import Identity
 
 log = logging.getLogger(__name__)
 
-ARTIST, ALBUM = "8", "9"
+ARTIST, ALBUM, PLAYLIST = "8", "9", "15"
+_PLAYLIST_PICTURE = re.compile(r"^/playlists/\d+/composite(?:/\d+)?$")
 PAGE = 500  # items per request; without it Plex sends only the first 20
 CHUNK = 256 * 1024
 TRIES = 5
@@ -70,6 +82,30 @@ class PlexServer:
             quality=self._quality(songs),
         )
 
+    def playlists(self) -> list[Playlist]:
+        query = {"playlistType": "audio", "type": PLAYLIST}
+        return [_playlist(item) for item in self._items("/playlists", query)]
+
+    def playlist(self, key: str) -> PlaylistPage:
+        path = f"/playlists/{quote(key, safe='')}"
+        details = (self._container(path).get("Metadata") or [None])[0]
+        if details is None or details.get("playlistType") not in {None, "audio"}:
+            raise CrateError("error_not_found")
+        songs = []
+        for place, item in enumerate(self._items(f"{path}/items", {}), 1):
+            if item.get("type") not in {None, "track"}:
+                continue
+            songs.append(
+                PlaylistSong(
+                    item=str(item.get("playlistItemID") or f"{place}:{item.get('ratingKey')}"),
+                    song=_song(item),
+                    album=_album_of(item),
+                    library=str(item.get("librarySectionID") or ""),
+                )
+            )
+        found = _playlist(details)
+        return PlaylistPage(playlist=found, songs=tuple(songs))
+
     def search(self, library: str, words: str) -> Found:
         """Songs. Albums and artists are already on the page, so it finds those."""
         query = {"query": words, "sectionId": library, "limit": "30"}
@@ -79,7 +115,7 @@ class PlexServer:
 
     def picture(self, path: str, size: int) -> bytes | None:
         """A square JPEG of a cover. None when there is none."""
-        if not path.startswith("/library/"):
+        if not path.startswith("/library/") and not _PLAYLIST_PICTURE.match(path):
             return None  # only pictures of the library, whatever the page asks
         query = {
             "url": path,
@@ -330,6 +366,19 @@ def _colors(item: dict) -> tuple[str, ...]:
     found = tuple(str(corners.get(name) or "").lstrip("#").lower() for name in names)
     valid = all(len(c) == 6 and set(c) <= set("0123456789abcdef") for c in found)
     return tuple(f"#{c}" for c in found) if valid else ()
+
+
+def _playlist(item: dict) -> Playlist:
+    smart = item.get("smart")
+    return Playlist(
+        key=str(item["ratingKey"]),
+        title=str(item.get("title") or ""),
+        cover=str(item.get("composite") or item.get("thumb") or ""),
+        added=_number(item.get("addedAt")) or 0,
+        songs=_number(item.get("leafCount")) or 0,
+        smart=smart in (True, 1, "1"),
+        colors=_colors(item),
+    )
 
 
 def _album(item: dict) -> Album:

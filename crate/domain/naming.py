@@ -9,7 +9,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
-from .music import Album, AlbumPage, Song
+from .music import Album, AlbumPage, Playlist, PlaylistSong, Song
 
 FOLDER_LENGTH = 60
 FILE_LENGTH = 80
@@ -54,6 +54,41 @@ def album_folder(album: Album, taken: set[str]) -> str:
         if folder.casefold() not in used:
             return folder
     raise ValueError(f"no free folder name for {title}")
+
+
+PLAYLISTS = "Playlists"
+LISTING = "Playlist.m3u8"
+
+
+def playlist_folder(playlist: Playlist, taken: set[str]) -> str:
+    """'Playlists/Road trip'. A second list with the same name gets a number."""
+    title = clean(playlist.title)
+    names = [title, *[f"{title} ({n})" for n in range(2, 100)]]
+    used = {name.casefold() for name in taken}
+    for name in names:
+        folder = f"{PLAYLISTS}/{name}"
+        if folder.casefold() not in used:
+            return folder
+    raise ValueError(f"no free folder name for {title}")
+
+
+def playlist_song_file(place: int, item: PlaylistSong, extension: str) -> str:
+    """'01 Artist - Title.flac', numbered in playlist order."""
+    name = f"{place:02d} {item.song.artist} - {item.song.title}"
+    return f"{clean(name, FILE_LENGTH)}.{extension}"
+
+
+def playlist_listing(songs: list[tuple[int, str, str, float]]) -> str:
+    """An .m3u8 a player can read: UTF-8, Windows line ends, names in this folder.
+
+    Each song is (seconds, artist, title, file name).
+    """
+    lines = ["#EXTM3U"]
+    for seconds, artist, title, name in songs:
+        shown = f"{artist} - {title}" if artist else title
+        lines.append(f"#EXTINF:{max(int(seconds), 0)},{shown}")
+        lines.append(name)
+    return "\r\n".join(lines) + "\r\n"
 
 
 def unique(name: str, taken: set[str]) -> str:

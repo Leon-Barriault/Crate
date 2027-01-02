@@ -8,6 +8,7 @@ export const state = {
   shelf: {},
   jobs: [],
   albums: [],
+  playlists: [],
 };
 
 const listeners = new Set();
@@ -88,6 +89,7 @@ export function follow(onLost) {
   news.addEventListener("library", async () => {
     try {
       state.albums = await get("library");
+      state.playlists = await get("playlists");
       changed("library");
     } catch {
       // The next piece of news says what happened.
@@ -107,9 +109,9 @@ export function follow(onLost) {
 
 export const busyJobs = () => state.jobs.filter((job) => ["queued", "working", "paused"].includes(job.state));
 
-export const jobOf = (key) =>
-  state.jobs.find((job) => job.album.key === key && job.state !== "done") ??
-  state.jobs.find((job) => job.album.key === key);
+export const jobOf = (key, kind = "album") =>
+  state.jobs.find((job) => job.album.key === key && (job.album.kind ?? "album") === kind && job.state !== "done") ??
+  state.jobs.find((job) => job.album.key === key && (job.album.kind ?? "album") === kind);
 
 // The display of the player shows a finished album for a moment, and then the
 // room that is left.
@@ -127,4 +129,5 @@ function noteFinished() {
 export const justDone = () =>
   state.jobs.findLast((job) => job.state === "done" && Date.now() - finished.get(job.id) < MOMENT);
 
-export const onPlayer = (key) => Object.values(state.shelf).find((album) => album.key === key);
+export const onPlayer = (key, kind = "album") =>
+  Object.values(state.shelf).find((entry) => entry.key === key && (entry.kind ?? "album") === kind);

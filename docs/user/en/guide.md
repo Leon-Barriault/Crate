@@ -23,6 +23,18 @@ at the end of the line.
 The display of the drawn player shows the album that is being copied. You can add
 more albums while it works. They wait in line.
 
+<!-- section: playlists -->
+## Copy a playlist
+
+Open the **Playlists** tab. Point at a playlist and press the round button, or
+open it and press **Copy to player**. The songs land in a folder named after the
+playlist, in playlist order. A song that is already on the player as part of an
+album is copied again into that folder, so the playlist plays by itself.
+
+A smart playlist is copied as it is at that moment. If the playlist changes in
+Plex, copy it again: missing songs are added, and songs that left the list leave
+the playlist folder. The album copies stay.
+
 <!-- section: see -->
 ## See what is on the player
 

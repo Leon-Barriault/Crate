@@ -75,7 +75,9 @@ export function playerPanel() {
   });
 
   // An album can be dragged onto the player.
-  const carries = (event) => event.dataTransfer.types.includes("application/x-crate-album");
+  const carries = (event) =>
+    event.dataTransfer.types.includes("application/x-crate-album") ||
+    event.dataTransfer.types.includes("application/x-crate-playlist");
   side.addEventListener("dragover", (event) => {
     if (!carries(event)) return;
     event.preventDefault();
@@ -87,16 +89,22 @@ export function playerPanel() {
   });
   side.addEventListener("drop", (event) => {
     side.classList.remove("over");
-    if (carries(event)) copy(event.dataTransfer.getData("application/x-crate-album"));
+    if (event.dataTransfer.types.includes("application/x-crate-playlist")) {
+      copy(event.dataTransfer.getData("application/x-crate-playlist"), null, null, "playlist");
+    } else if (carries(event)) copy(event.dataTransfer.getData("application/x-crate-album"));
   });
 
   function paint() {
     const { current, all: drives, others } = state.player;
     const busy = busyJobs();
     const active = busy.find((job) => job.state !== "queued") ?? busy[0];
-    const shelf = Object.entries(state.shelf).sort(([, a], [, b]) => compare(a.artist, b.artist) || compare(a.title, b.title));
+    const shelf = Object.entries(state.shelf).sort(
+      ([, a], [, b]) => compare(a.artist, b.artist) || compare(a.title, b.title),
+    );
     // An album on its way is in the list above. It arrives here when it is done.
-    const list = shelf.filter(([, album]) => !busy.some((job) => job.album.key === album.key));
+    const list = shelf.filter(
+      ([, album]) => !busy.some((job) => job.album.key === album.key && (job.album.kind ?? "album") === (album.kind ?? "album")),
+    );
 
     drawing.dataset.state = current ? (active ? "busy" : "idle") : "none";
     side.classList.toggle("unplugged", !current);
@@ -130,7 +138,13 @@ export function playerPanel() {
     jobsPart.hidden = !state.jobs.some((job) => job.state !== "done");
     write(jobsTitle, active ? t("copying") : t("not_copied"));
     keyed(jobs, state.jobs.filter((job) => job.state !== "done"), (job) => job.id, jobRow, (row, job) => row.paint(job));
-    write(albumCount, count("albums", list.length));
+    write(
+      albumCount,
+      t("albums_and_playlists", {
+        albums: count("albums", list.filter(([, item]) => (item.kind ?? "album") === "album").length),
+        playlists: count("playlists", list.filter(([, item]) => item.kind === "playlist").length),
+      }),
+    );
     keyed(albums, list, ([id]) => id, shelfRow, (row, item) => row.paint(item));
     rest.hidden = !current || (!others.songs && (list.length > 0 || busy.length > 0));
     write(rest, others.songs ? count("others", others.songs, { size: size(others.bytes) }) : t("nothing_yet"));
@@ -205,7 +219,12 @@ function jobRow(job) {
     "div.row",
     {},
     cover(job.album.cover, job.album.colors, 96),
-    h("a.what", { href: `#/album/${encodeURIComponent(job.album.key)}` }, h("b", {}, job.album.title), line),
+    h(
+      "a.what",
+      { href: `#/${job.album.kind === "playlist" ? "playlist" : "album"}/${encodeURIComponent(job.album.key)}` },
+      h("b", {}, job.album.title),
+      line,
+    ),
     h("span.tools", {}, again, stop),
   );
   row.paint = (now) => {

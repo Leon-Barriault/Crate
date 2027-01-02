@@ -48,16 +48,28 @@ export function contentsPage(wanted) {
   function draw() {
     const here = Boolean(state.player.current) && known;
     const list = here ? [...known.albums].sort(SORTS[sort]) : [];
+    const lists = here ? [...(known.playlists ?? [])].sort(SORTS[sort] ?? SORTS.title) : [];
     const groups = here ? known.others : [];
-    const all = [...list, ...groups];
+    const all = [...list, ...lists, ...groups];
     const songs = all.reduce((n, group) => n + group.songs.length, 0);
     const bytes = all.reduce((n, group) => n + group.size, 0);
-    write(sum, here ? t("albums_songs_size", { albums: count("albums", list.length), songs: count("songs", songs), size: size(bytes) }) : "");
-    sorting.hidden = list.length < 2;
+    write(
+      sum,
+      here
+        ? t("albums_songs_size", { albums: count("albums", list.length), songs: count("songs", songs), size: size(bytes) })
+        : "",
+    );
+    sorting.hidden = list.length + lists.length < 2;
     empty.hidden = all.length > 0;
     if (known || !state.player.current) write(empty, state.player.current ? t("nothing_yet") : t("plug_in"));
-    const busy = new Set(busyJobs().map((job) => job.album.key));
-    keyed(albums, list, (album) => album.id, heldAlbum, (row, album) => row.paint(album, busy.has(album.key)));
+    const busy = new Set(busyJobs().map((job) => `${job.album.kind ?? "album"}:${job.album.key}`));
+    keyed(
+      albums,
+      [...list, ...lists],
+      (album) => album.id,
+      (item) => (item.kind === "playlist" ? heldPlaylist(item) : heldAlbum(item)),
+      (row, album) => row.paint(album, busy.has(`${album.kind ?? "album"}:${album.key}`)),
+    );
     others.hidden = !groups.length;
     const root = groups.find((group) => !group.folder);
     keyed(loose, root?.songs ?? [], (song) => song.key, otherSong, (row, song) => row.paint(song));
@@ -133,6 +145,23 @@ function heldAlbum(album) {
     removal(album.title, () => attempt("remove", { album: album.id })),
     row,
     h("a.text", { href: `#/album/${encodeURIComponent(album.key)}` }, t("in_the_library")),
+  );
+}
+
+function heldPlaylist(playlist) {
+  const row = (song) => {
+    const tools = removal(song.title, () => attempt("remove", { album: playlist.id, songs: [song.key] }));
+    const line = h("li.held-song", {}, h("span.n", {}, song.number), h("b", {}, song.title), tools);
+    line.paint = (now, busy) => tools.paint(size(now.size), busy);
+    return line;
+  };
+  return held(
+    cover(playlist.cover, playlist.colors, 96),
+    playlist.title,
+    t("tab_playlists"),
+    removal(playlist.title, () => attempt("remove", { album: playlist.id })),
+    row,
+    h("a.text", { href: `#/playlist/${encodeURIComponent(playlist.key)}` }, t("in_the_library_playlist")),
   );
 }
 

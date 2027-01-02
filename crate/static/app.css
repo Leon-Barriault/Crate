@@ -1650,6 +1650,20 @@ h1:focus {
   .search {
     flex: 1 1 60px;
   }
+  .tabs {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+  }
+  .tabs nav {
+    flex-wrap: wrap;
+    gap: 10px 14px;
+  }
+  .tab {
+    font-size: 18px;
+  }
+  .sort {
+    margin-left: 0;
+  }
   .song {
     gap: 10px;
   }

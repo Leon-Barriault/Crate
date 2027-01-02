@@ -19,6 +19,9 @@ of the intent's `gates.md`.
 | 14 | Copy a song that Plex shows timed lyrics for | A `.lrc` file with the same name is next to the song, and the player shows the lyrics |
 | 15 | Turn **Copy lyrics** off, copy another song, then turn it on | The second song has no lyrics file until the setting is on again. Then the file appears without copying the song again |
 | 16 | Remove the song from check 14 | The song and its `.lrc` file are both gone |
+| 17 | Open Playlists, copy one playlist | The folder `Playlists/<title>/` is on the player, songs in playlist order |
+| 18 | Unplug the player and play that folder | The songs play in playlist order. If the player has a playlist menu, `Playlist.m3u8` opens too |
+| 19 | Copy the same playlist again after removing one song from it in Plex | The missing song is gone from the playlist folder. Album copies stay |
 
 If the player does not play FLAC, change the format in the settings to MP3 and
 do 3 to 5 again. Write down which formats this player reads.

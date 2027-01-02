@@ -11,3 +11,5 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 - Timed lyrics from Plex are copied as a `.lrc` file next to each song. A
   setting turns that off.
+- Copy a Plex playlist to the player, in playlist order, as a folder and a
+  `Playlist.m3u8` file.
