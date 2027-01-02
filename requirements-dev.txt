@@ -2,5 +2,5 @@
 # Python standard library, and `make arch` keeps it that way.
 pytest==9.2.0
 pytest-cov==7.1.0
-mutagen==1.47.0
+mutagen==1.48.1
 ruff==0.17.8
