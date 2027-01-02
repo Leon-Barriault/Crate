@@ -25,6 +25,20 @@ from urllib.parse import parse_qs, urlsplit
 from tests.music import RECORDS, SINGERS, Record
 
 FIXTURES = Path(__file__).parent / "fixtures"
+PLAYLISTS = (
+    {
+        "ratingKey": "900",
+        "title": "Road trip",
+        "smart": False,
+        "songs": (("110", 2), ("100", 1), ("120", 4), ("110", 2)),
+    },
+    {
+        "ratingKey": "910",
+        "title": "Night roads",
+        "smart": True,
+        "songs": (("200", 1), ("190", 2), ("180", 3)),
+    },
+)
 ACCOUNT_TOKEN = "account-token-0001"
 SERVER_TOKEN = "server-token-0002"
 MACHINE = "machine-0003"
@@ -114,6 +128,19 @@ class Plex:
 
     # ---- the server at home
 
+    def playlist(self, item: dict) -> dict:
+        return {
+            "ratingKey": item["ratingKey"],
+            "type": "playlist",
+            "playlistType": "audio",
+            "title": item["title"],
+            "smart": item["smart"],
+            "leafCount": len(item["songs"]),
+            "composite": f"/playlists/{item['ratingKey']}/composite/1700000000",
+            "addedAt": 1_800_000_100,
+            "key": f"/playlists/{item['ratingKey']}/items",
+        }
+
     def album(self, record: Record) -> dict:
         corners = ("topLeft", "topRight", "bottomLeft", "bottomRight")
         return {
@@ -192,6 +219,27 @@ class Plex:
             return {"Directory": [{"key": "1", "type": "movie", "title": "Films"}, *music]}
         if path.startswith("/library/sections/") and query.get("type") == "9":
             return page([self.album(record) for record in self.records])
+        if path == "/playlists":
+            if query.get("playlistType") not in {None, "audio"}:
+                return page([])
+            return page([self.playlist(item) for item in PLAYLISTS])
+        if path.startswith("/playlists/"):
+            key, _, more = path.removeprefix("/playlists/").partition("/")
+            found = next((item for item in PLAYLISTS if item["ratingKey"] == key), None)
+            if found is None:
+                return None
+            if more == "items":
+                tracks = []
+                for place, (album, number) in enumerate(found["songs"], 1):
+                    record = next((r for r in self.records if r.key == album), None)
+                    if record is None or number > len(record.songs):
+                        continue
+                    song = self.song(record, number)
+                    song["playlistItemID"] = place
+                    song["librarySectionID"] = 3
+                    tracks.append(song)
+                return page(tracks)
+            return {"size": 1, "Metadata": [self.playlist(found)]}
         if path == "/hubs/search":
             words = query["query"].casefold()
             hits = [
@@ -280,7 +328,12 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _library(self, plex: Plex, path: str, query: dict) -> None:
         if path == "/photo/:/transcode":
-            found = plex.find(query.get("url", "").split("/")[3])
+            url = query.get("url", "")
+            if url.startswith("/playlists/"):
+                cover = FIXTURES / "covers" / "paper-boats.jpg"
+                self._send(200, cover.read_bytes(), "image/jpeg")
+                return
+            found = plex.find(url.split("/")[3])
             cover = FIXTURES / "covers" / f"{found[0].cover}.jpg" if found else None
             self._send(200, cover.read_bytes(), "image/jpeg") if cover else self._send(404, b"")
         elif path.startswith("/library/streams/"):

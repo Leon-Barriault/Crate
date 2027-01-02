@@ -1,6 +1,7 @@
 // The page of Crate: which part is shown, and when it is drawn again.
 
 import { albumPage } from "./album.js";
+import { playlistPage } from "./playlist.js";
 import { contentsPage } from "./contents.js";
 import { h, icon, write } from "./dom.js";
 import { door } from "./door.js";
@@ -94,7 +95,7 @@ function buildShell() {
       panel.paint(topics);
     },
     route(kind) {
-      const home = kind === "albums" || kind === "artists";
+      const home = kind === "albums" || kind === "artists" || kind === "playlists";
       back.hidden = home;
       where.hidden = !home;
       if (kind !== "search" && document.activeElement !== box) box.value = "";
@@ -108,9 +109,11 @@ function route() {
   const [, kind = "", ...rest] = location.hash.split("/");
   const values = rest.map(decodeURIComponent);
   if (kind === "album" && values[0]) return ["album", () => albumPage(values[0], values[1])];
+  if (kind === "playlist" && values[0]) return ["playlist", () => playlistPage(values[0], values[1])];
   if (kind === "artist" && values[0]) return ["artist", () => artistPage(values[0])];
   if (kind === "search" && values[0]) return ["search", () => searchPage(values.join("/"))];
   if (kind === "artists") return ["artists", () => libraryPage("artists")];
+  if (kind === "playlists") return ["playlists", () => libraryPage("playlists")];
   if (kind === "player") return ["player", () => contentsPage(values.join("/"))];
   return ["albums", () => libraryPage("albums")];
 }

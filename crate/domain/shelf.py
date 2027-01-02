@@ -12,7 +12,7 @@ from dataclasses import asdict, dataclass, field
 
 from .lyrics import beside
 
-VERSION = 1
+VERSION = 2
 _NUMBER = re.compile(r"(?:(\d+)-)?(\d+) ")
 
 
@@ -62,6 +62,26 @@ class ShelfAlbum:
         return sorted(self.songs.items(), key=lambda item: item[1].file.casefold())
 
 
+@dataclass
+class ShelfPlaylist:
+    title: str
+    folder: str  # below the music folder, with forward slashes
+    cover: str = ""
+    colors: list[str] = field(default_factory=list)
+    added: int = 0
+    smart: bool = False
+    listing: str = ""  # Playlist.m3u8, once every song asked for is there
+    songs: dict[str, ShelfSong] = field(default_factory=dict)
+
+    @property
+    def size(self) -> int:
+        return sum(song.size for song in self.songs.values())
+
+    def in_order(self) -> list[tuple[str, ShelfSong]]:
+        """The songs as the player lists them: by the name of the file."""
+        return sorted(self.songs.items(), key=lambda item: item[1].file.casefold())
+
+
 def lyrics_without_a_song(leaving: Iterable[str], staying: Iterable[str]) -> list[str]:
     """The lyrics files that nobody needs once these songs are gone.
 
@@ -88,13 +108,14 @@ def is_safe(path: str) -> bool:
 @dataclass
 class Shelf:
     albums: dict[str, ShelfAlbum] = field(default_factory=dict)
+    playlists: dict[str, ShelfPlaylist] = field(default_factory=dict)
     # The file being written right now. Still here later, it is half a song, and
     # it is ours to remove.
     unfinished: str | None = None
 
     def song(self, album_id: str, song_key: str) -> ShelfSong | None:
-        album = self.albums.get(album_id)
-        return album.songs.get(song_key) if album else None
+        holder = self.albums.get(album_id) or self.playlists.get(album_id)
+        return holder.songs.get(song_key) if holder else None
 
     def has(self, album_id: str, song_key: str, format_name: str) -> bool:
         song = self.song(album_id, song_key)
@@ -102,7 +123,8 @@ class Shelf:
 
     def path(self, album_id: str, song_key: str) -> str | None:
         song = self.song(album_id, song_key)
-        return f"{self.albums[album_id].folder}/{song.file}" if song else None
+        holder = self.albums.get(album_id) or self.playlists.get(album_id)
+        return f"{holder.folder}/{song.file}" if song and holder else None
 
     def paths(self) -> set[str]:
         """Every file that is Crate's, also the one that is being written."""
@@ -111,10 +133,20 @@ class Shelf:
             for album in self.albums.values()
             for song in album.songs.values()
         }
+        songs |= {
+            f"{playlist.folder}/{song.file}"
+            for playlist in self.playlists.values()
+            for song in playlist.songs.values()
+        }
+        songs |= {
+            f"{playlist.folder}/{playlist.listing}"
+            for playlist in self.playlists.values()
+            if playlist.listing
+        }
         words = {
-            beside(f"{album.folder}/{song.file}")
-            for album in self.albums.values()
-            for song in album.songs.values()
+            beside(f"{holder.folder}/{song.file}")
+            for holder in (*self.albums.values(), *self.playlists.values())
+            for song in holder.songs.values()
             if song.lyrics
         }
         return songs | words | ({self.unfinished} if self.unfinished else set())
@@ -125,7 +157,9 @@ class Shelf:
         return [song for song in found if song.path.casefold() not in ours]
 
     def folders_of_others(self, album_id: str) -> set[str]:
-        return {album.folder for key, album in self.albums.items() if key != album_id}
+        folders = {album.folder for key, album in self.albums.items() if key != album_id}
+        folders |= {playlist.folder for key, playlist in self.playlists.items() if key != album_id}
+        return folders
 
     def forget(self, album_id: str, song_key: str) -> None:
         album = self.albums.get(album_id)
@@ -133,6 +167,13 @@ class Shelf:
             album.songs.pop(song_key, None)
             if not album.songs:
                 del self.albums[album_id]
+            return
+        playlist = self.playlists.get(album_id)
+        if playlist:
+            playlist.songs.pop(song_key, None)
+            playlist.listing = ""
+            if not playlist.songs:
+                del self.playlists[album_id]
 
     def settle(self) -> str | None:
         """Give up on the file that was being written when the player left.
@@ -145,11 +186,19 @@ class Shelf:
             for key, song in list(album.songs.items()):
                 if f"{album.folder}/{song.file}" == path:
                     self.forget(album_id, key)
+        for playlist_id, playlist in list(self.playlists.items()):
+            if playlist.listing and f"{playlist.folder}/{playlist.listing}" == path:
+                playlist.listing = ""
+            for key, song in list(playlist.songs.items()):
+                if f"{playlist.folder}/{song.file}" == path:
+                    self.forget(playlist_id, key)
         return path
 
     @property
     def size(self) -> int:
-        return sum(album.size for album in self.albums.values())
+        return sum(album.size for album in self.albums.values()) + sum(
+            playlist.size for playlist in self.playlists.values()
+        )
 
     def to_dict(self) -> dict:
         return {
@@ -157,6 +206,7 @@ class Shelf:
             "version": VERSION,
             "unfinished": self.unfinished,
             "albums": {key: asdict(album) for key, album in self.albums.items()},
+            "playlists": {key: asdict(playlist) for key, playlist in self.playlists.items()},
         }
 
     @classmethod
@@ -196,4 +246,29 @@ class Shelf:
                 continue
             if songs and is_safe(album.folder):
                 shelf.albums[str(key)] = album
+        playlists = data.get("playlists")
+        for key, raw in (playlists if isinstance(playlists, dict) else {}).items():
+            try:
+                songs = {
+                    str(k): ShelfSong(
+                        str(s["file"]), int(s["size"]), str(s["format"]), str(s.get("title", ""))
+                    )
+                    for k, s in raw["songs"].items()
+                    if is_safe(str(s["file"])) and "/" not in str(s["file"])
+                }
+                listing = str(raw.get("listing") or "")
+                playlist = ShelfPlaylist(
+                    title=str(raw["title"]),
+                    folder=str(raw["folder"]),
+                    cover=str(raw.get("cover", "")),
+                    colors=[str(c) for c in raw.get("colors", [])],
+                    added=int(raw.get("added", 0)),
+                    smart=bool(raw.get("smart")),
+                    listing=listing if listing and is_safe(listing) and "/" not in listing else "",
+                    songs=songs,
+                )
+            except (KeyError, TypeError, ValueError, AttributeError):
+                continue
+            if songs and is_safe(playlist.folder):
+                shelf.playlists[str(key)] = playlist
         return shelf

@@ -66,6 +66,13 @@ class Page:
     def copy(self, album, songs=None):
         """Copy, and wait for the end. Returns the finished job."""
         answer = self.post("copy", album=album, **({"songs": songs} if songs else {}))
+        return self._job(answer)
+
+    def copy_playlist(self, playlist, songs=None):
+        answer = self.post("copy", playlist=playlist, **({"songs": songs} if songs else {}))
+        return self._job(answer)
+
+    def _job(self, answer):
         return self.wait(
             lambda: next(
                 (

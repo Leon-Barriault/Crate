@@ -89,7 +89,7 @@ class PlayerDisk:
         return piece.size
 
     def put_text(self, drive: Drive, path: str, text: str) -> int:
-        """A small text file, such as lyrics. Written whole, then made sure of."""
+        """A small text file, such as lyrics or a playlist listing. Written whole."""
         data = text.encode("utf-8")
         target = _inside(drive, path)
         with _talking_to(drive, len(data)):

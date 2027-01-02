@@ -9,7 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from ..domain.errors import CrateError, NotSignedIn, ServerAway
-from ..domain.music import Album, AlbumPage, Found, Library
+from ..domain.music import Album, AlbumPage, Found, Library, Playlist, PlaylistPage
 from ..ports import Account, MusicServer, News, ServerCard, ServerFinder, Settings, Ticket
 
 log = logging.getLogger(__name__)
@@ -53,6 +53,7 @@ class Session:
         self._ticket: Ticket | None = None
         self._server: MusicServer | None = None
         self._albums: list[Album] = []
+        self._playlists: list[Playlist] = []
         self.state = "signed_out"
         self.person = ""
         self.server_name = ""
@@ -197,10 +198,11 @@ class Session:
 
         server = next(s for s in servers if s.id == chosen[0].server)
         albums = server.albums(chosen[0].library)
+        playlists = server.playlists()
         with self._lock:
             if attempt != self._attempt:
                 return
-            self._server, self._albums = server, albums
+            self._server, self._albums, self._playlists = server, albums, playlists
             self.library = Library(chosen[0].library, chosen[0].title)
             self.server_name, self.choices = server.name, choices
             self.state, self.error = "ready", None
@@ -259,18 +261,25 @@ class Session:
     def albums(self) -> list[Album]:
         return self._albums
 
+    def playlists(self) -> list[Playlist]:
+        return self._playlists
+
     def refresh(self) -> None:
         """Look for new albums, for example when the window comes back."""
         library = self.library
         if self.state != "ready" or library is None:
             return
         albums = self._ask(lambda server: server.albums(library.key))
-        if albums != self._albums:
-            self._albums = albums
+        playlists = self._ask(lambda server: server.playlists())
+        if albums != self._albums or playlists != self._playlists:
+            self._albums, self._playlists = albums, playlists
             self._news.tell("library")
 
     def album(self, key: str) -> AlbumPage:
         return self._ask(lambda server: server.album(key))
+
+    def playlist(self, key: str) -> PlaylistPage:
+        return self._ask(lambda server: server.playlist(key))
 
     def search(self, words: str) -> Found:
         library = self.library
@@ -299,7 +308,7 @@ class Session:
     def _forget(self) -> None:
         self.state, self.person, self.server_name = "signed_out", "", ""
         self.library, self.choices, self.error = None, [], None
-        self._server, self._albums, self._ticket = None, [], None
+        self._server, self._albums, self._playlists, self._ticket = None, [], [], None
         self._settings.keep_secret("token", None)
         self._settings.keep_secret("server_token", None)
         self._settings.put(person=None, server=None, server_name=None, library=None, card=None)

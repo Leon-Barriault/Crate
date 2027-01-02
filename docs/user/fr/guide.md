@@ -25,6 +25,20 @@ le petit bouton au bout de la ligne.
 L’écran du baladeur dessiné montre l’album en cours de copie. Vous pouvez ajouter
 d’autres albums pendant ce temps. Ils attendent leur tour.
 
+<!-- section: playlists -->
+## Copier une liste de lecture
+
+Ouvrez l’onglet **Listes de lecture**. Pointez une liste et appuyez sur le bouton
+rond, ou ouvrez-la et appuyez sur **Copier sur le baladeur**. Les chansons
+arrivent dans un dossier qui porte le nom de la liste, dans l’ordre de la liste.
+Une chanson déjà sur le baladeur comme partie d’un album est copiée de nouveau
+dans ce dossier, pour que la liste joue toute seule.
+
+Une liste intelligente est copiée telle qu’elle est à ce moment. Si la liste
+change dans Plex, copiez-la de nouveau : les chansons manquantes sont ajoutées,
+et celles qui ont quitté la liste quittent le dossier de la liste. Les copies
+dans les albums restent.
+
 <!-- section: see -->
 ## Voir ce qui est sur le baladeur
 

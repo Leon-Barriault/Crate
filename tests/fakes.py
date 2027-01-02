@@ -6,13 +6,34 @@ import threading
 from dataclasses import dataclass, field
 
 from crate.domain.errors import NotSignedIn, PlayerAway, ServerAway, Stopped
-from crate.domain.music import Album, AlbumPage, Found, Library, Song, SoundFile
+from crate.domain.music import (
+    Album,
+    AlbumPage,
+    Found,
+    Library,
+    Playlist,
+    PlaylistPage,
+    PlaylistSong,
+    Song,
+    SoundFile,
+)
 from crate.domain.shelf import FoundSong, Shelf
 from crate.ports import Drive, ServerCard, Ticket
 
 
 def flac(size=1_000_000):
     return SoundFile("/part.flac", "flac", "flac", 900, size)
+
+
+def make_playlist(key="9", title="Road trip", items=None, smart=False):
+    page = make_page()
+    chosen = items or [
+        PlaylistSong(f"{key}-{n}", song, page.album, "3") for n, song in enumerate(page.songs, 1)
+    ]
+    listing = Playlist(
+        key, title, cover=f"/playlists/{key}/composite/1", songs=len(chosen), smart=smart
+    )
+    return PlaylistPage(listing, tuple(chosen))
 
 
 def make_page(key="1", songs=3, title="Album", artist="Band", size=1_000_000, year=2001):
@@ -105,6 +126,15 @@ class FakeServer:
 
     def album(self, key):
         return self._answer(self.pages[key])
+
+    def playlists(self):
+        return self._answer(list(getattr(self, "lists", [])))
+
+    def playlist(self, key):
+        for page in getattr(self, "lists", []):
+            if page.playlist.key == key:
+                return self._answer(page)
+        raise KeyError(key)
 
     def search(self, library, words):
         return self._answer(Found())
@@ -208,6 +238,12 @@ class FakeFiles:
     def names(self, drive, folder):
         return {p.rpartition("/")[2] for p in self._disk(drive) if p.rpartition("/")[0] == folder}
 
+    def put_text(self, drive, path, text):
+        disk = self._disk(drive)
+        disk[path] = text
+        self.order.append(path)
+        return len(text.encode("utf-8"))
+
     def put(self, drive, piece, path, progress, stop):
         disk = self._disk(drive)
         disk[path] = "half"
@@ -221,11 +257,6 @@ class FakeFiles:
         self.order.append(path)
         progress(1.0)
         return piece.size
-
-    def put_text(self, drive, path, text):
-        disk = self._disk(drive)
-        disk[path] = text
-        return len(text.encode("utf-8"))
 
     def remove(self, drive, paths):
         disk = self._disk(drive)

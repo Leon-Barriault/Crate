@@ -77,6 +77,48 @@ export function albumCard(album) {
   return card;
 }
 
+export function playlistCard(playlist) {
+  const picture = cover(playlist.cover, playlist.colors, 320);
+  const button = h(
+    "button.go",
+    {
+      type: "button",
+      "aria-label": t("copy_named", { title: playlist.title }),
+      title: t("copy_to_player"),
+      onclick: () => copy(playlist.key, null, picture, "playlist"),
+    },
+    icon("copy"),
+  );
+  const progress = ring();
+  const card = h(
+    "article.card",
+    {
+      draggable: true,
+      ondragstart: (event) => {
+        event.dataTransfer.setData("application/x-crate-playlist", playlist.key);
+        event.dataTransfer.effectAllowed = "copy";
+        event.dataTransfer.setDragImage(picture, 40, 40);
+      },
+    },
+    h(
+      "a.open",
+      { href: `#/playlist/${encodeURIComponent(playlist.key)}` },
+      picture,
+      h("b", { title: playlist.title }, playlist.title),
+      h("span", {}, playlist.smart ? t("smart_playlist") : count("songs", playlist.songs)),
+    ),
+    h("div.over", {}, button, h("div.shade", {}, progress), h("div.disc", {}, icon("check"))),
+  );
+  card.paint = () => {
+    const job = jobOf(playlist.key, "playlist");
+    const active = job && ["queued", "working", "paused"].includes(job.state);
+    card.dataset.state = active ? "copying" : onPlayer(playlist.key, "playlist") ? "there" : "";
+    if (active) progress.fill(job.progress);
+  };
+  card.paint();
+  return card;
+}
+
 function artistCard(artist) {
   const newest = [...artist.albums].sort(SORTS.year)[0];
   const path = artist.albums.find((album) => album.artistCover)?.artistCover || newest.cover;
@@ -117,8 +159,13 @@ const paintCards = (root) => root.querySelectorAll(".card").forEach((card) => ca
 
 export function libraryPage(which) {
   const albums = which === "albums";
+  const playlists = which === "playlists";
   const tab = (name, href) =>
-    h("a.tab", { href, "aria-current": which === name ? "page" : null }, t(name === "albums" ? "tab_albums" : "tab_artists"));
+    h(
+      "a.tab",
+      { href, "aria-current": which === name ? "page" : null },
+      t(name === "albums" ? "tab_albums" : name === "artists" ? "tab_artists" : "tab_playlists"),
+    );
   const select = h(
     "select",
     {
@@ -139,21 +186,32 @@ export function libraryPage(which) {
   );
   const content = h("div.scroll");
   const draw = () => {
-    const items = albums ? [...state.albums].sort(SORTS[sort]) : artists();
+    const items = playlists
+      ? [...state.playlists].sort(sort === "title" ? SORTS.title : SORTS.recent)
+      : albums
+        ? [...state.albums].sort(SORTS[sort])
+        : artists();
+    const empty = playlists ? t("playlists_empty") : t("library_empty");
     content.replaceChildren(
-      items.length ? grid(items, albums ? albumCard : artistCard) : h("p.empty", {}, t("library_empty")),
+      items.length ? grid(items, playlists ? playlistCard : albums ? albumCard : artistCard) : h("p.empty", {}, empty),
     );
   };
   draw();
   return {
     element: h(
       "section.view",
-      { "aria-label": t(albums ? "tab_albums" : "tab_artists") },
+      { "aria-label": t(playlists ? "tab_playlists" : albums ? "tab_albums" : "tab_artists") },
       h(
         "div.tabs",
         {},
-        h("nav", { "aria-label": t("music") }, tab("albums", "#/"), tab("artists", "#/artists")),
-        albums && h("label.sort", {}, select, icon("down")),
+        h(
+          "nav",
+          { "aria-label": t("music") },
+          tab("albums", "#/"),
+          tab("artists", "#/artists"),
+          tab("playlists", "#/playlists"),
+        ),
+        (albums || playlists) && h("label.sort", {}, select, icon("down")),
       ),
       content,
     ),
@@ -228,9 +286,11 @@ export function searchPage(words) {
   const draw = () => {
     const albums = state.albums.filter((album) => matches(`${album.title} ${album.artist}`)).sort(SORTS.artist);
     const people = artists().filter((artist) => matches(artist.name));
+    const lists = state.playlists.filter((playlist) => matches(playlist.title)).sort(SORTS.title);
     const parts = [
       albums.length && part(t("tab_albums"), grid(albums, albumCard)),
       people.length && part(t("tab_artists"), grid(people, artistCard)),
+      lists.length && part(t("tab_playlists"), grid(lists, playlistCard)),
       songs?.length && part(t("songs_found"), h("div.songs-found", {}, songs.map(songRow))),
     ].filter(Boolean);
     if (parts.length) content.replaceChildren(...parts);

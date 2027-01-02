@@ -113,3 +113,45 @@ class Found:
     """What a search brought back."""
 
     songs: list[tuple[Song, Album]] = field(default_factory=list)
+
+
+@dataclass(frozen=True)
+class Playlist:
+    key: str
+    title: str
+    cover: str = ""
+    added: int = 0
+    songs: int = 0
+    smart: bool = False
+    colors: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class PlaylistSong:
+    """One place in a playlist. The same song may appear twice."""
+
+    item: str  # playlistItemID, or the place when Plex gives none
+    song: Song
+    album: Album
+    library: str = ""
+
+
+@dataclass(frozen=True)
+class PlaylistPage:
+    """A playlist with everything its page shows."""
+
+    playlist: Playlist
+    songs: tuple[PlaylistSong, ...] = ()
+
+    @property
+    def album(self) -> Album:
+        """What the copy queue and the player already know how to show."""
+        item = self.playlist
+        return Album(
+            key=item.key,
+            title=item.title,
+            artist="",
+            cover=item.cover,
+            added=item.added,
+            colors=item.colors,
+        )

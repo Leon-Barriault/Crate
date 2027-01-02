@@ -47,9 +47,8 @@ so that the playlist plays on my MP3 player, in its own order.
    and cover can be read from each file, with accents.
 4. A song already in that playlist folder, in the current format, is not copied
    twice. A song that sits in an album folder is copied into the playlist
-   folder, unless Léon decides otherwise at Gate 1.
-5. The same song twice in the playlist becomes two files, unless Léon decides
-   otherwise at Gate 1.
+   folder.
+5. The same song twice in the playlist becomes two files.
 6. When the playlist does not fit, nothing more is copied and the page says how
    much room is missing.
 7. When the player is unplugged, the page says so. Copying goes on when the
@@ -88,7 +87,8 @@ so that there is room for the next list.
 6. Songs that were copied or deleted in the Explorer are noticed when that page
    opens.
 7. Copying a playlist that is already on the player brings the playlist folder
-   in line with Plex, unless Léon decides otherwise at Gate 1.
+   in line with Plex: missing songs are added, songs no longer in the list
+   leave the playlist folder, and album copies stay.
 
 ### English and French copy
 

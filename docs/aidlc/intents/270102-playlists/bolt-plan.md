@@ -25,7 +25,7 @@ order.
 
 ### Acceptance criteria covered
 
-1. Stories 1 to 4, all criteria, with the answers Léon records at Gate 1.
+1. Stories 1 to 4, all criteria, with the answers Léon recorded at Gate 1.
 
 ### Verification commands
 

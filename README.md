@@ -47,9 +47,10 @@ This puts Crate in the Start menu. To update, run `git pull` and open Crate agai
 ## What it does
 
 - Signs in to Plex once, and finds your server by itself.
-- Shows your albums and artists by cover, and searches albums, artists and songs.
-- Copies an album or one song: press the button, or drag the cover onto the
-  player.
+- Shows your albums, artists and playlists by cover, and searches albums,
+  artists, songs and playlists.
+- Copies an album, a playlist or one song: press the button, or drag the cover
+  onto the player.
 - Keeps the original files, FLAC included. A setting turns them into MP3.
 - Copies timed lyrics as a `.lrc` file next to each song. A setting turns that off.
 - Shows everything on the player and the room it takes, and removes albums or
@@ -61,7 +62,7 @@ This puts Crate in the Start menu. To update, run `git pull` and open Crate agai
 
 ## What it does not do
 
-It does not play music, copy playlists, or keep the player in sync by itself.
+It does not play music, or keep the player in sync by itself.
 Players that Windows does not show as a drive (MTP) are not supported.
 
 ## Your account and your files

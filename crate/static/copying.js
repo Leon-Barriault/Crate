@@ -5,14 +5,15 @@ import { t } from "./words.js";
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 
-/** Put an album, or some songs of it, on the player. */
-export async function copy(key, songs, from) {
+/** Put an album, a playlist, or some of their songs, on the player. */
+export async function copy(key, songs, from, kind = "album") {
   if (!state.player.current) {
     say(t("error_player_away"));
     document.querySelector(".side")?.classList.add("open");
     return;
   }
-  const answer = await attempt("copy", songs ? { album: key, songs } : { album: key });
+  const body = kind === "playlist" ? { playlist: key } : { album: key };
+  const answer = await attempt("copy", songs ? { ...body, songs } : body);
   if (answer && from) fly(from);
 }
 
@@ -45,15 +46,16 @@ function fly(from) {
 }
 
 /** How much of an album is on the player, in the format that is wanted now. */
-export function progressOf(page) {
-  const there = onPlayer(page.key)?.songs ?? {};
+export function progressOf(page, kind = "album") {
+  const there = onPlayer(page.key, kind)?.songs ?? {};
   const wanted = state.status.format;
-  const missing = page.songs.filter((song) => there[song.key] !== wanted);
+  const id = (song) => song.item ?? song.key;
+  const missing = page.songs.filter((song) => there[id(song)] !== wanted);
   const sizes = page.sizes[wanted] ?? {};
   return {
     missing,
     there: page.songs.length - missing.length,
-    any: page.songs.some((song) => song.key in there),
-    bytes: missing.reduce((sum, song) => sum + (sizes[song.key] ?? 0), 0),
+    any: page.songs.some((song) => id(song) in there),
+    bytes: missing.reduce((sum, song) => sum + (sizes[id(song)] ?? 0), 0),
   };
 }

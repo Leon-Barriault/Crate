@@ -7,7 +7,7 @@ from ..application.player import Player
 from ..application.session import Session
 from ..domain.errors import CrateError
 from ..domain.formats import Format, recipe_for
-from ..domain.music import Album, AlbumPage, Found, Song
+from ..domain.music import Album, AlbumPage, Found, Playlist, PlaylistPage, Song
 from ..ports import Drive
 
 
@@ -87,6 +87,41 @@ def found(result: Found) -> dict:
     return {"songs": [song(s) | {"album": album(a)} for s, a in result.songs]}
 
 
+def playlist(item: Playlist) -> dict:
+    return {
+        "key": item.key,
+        "title": item.title,
+        "cover": item.cover,
+        "added": item.added,
+        "songs": item.songs,
+        "smart": item.smart,
+        "colors": list(item.colors),
+    }
+
+
+def playlist_page(page: PlaylistPage) -> dict:
+    sizes = {}
+    for format_ in Format:
+        recipes = [recipe_for(item.song, format_) for item in page.songs]
+        sizes[format_.value] = {
+            item.item: recipe.size
+            for item, recipe in zip(page.songs, recipes, strict=True)
+            if recipe
+        }
+    return playlist(page.playlist) | {
+        "songs": [
+            song(item.song)
+            | {
+                "item": item.item,
+                "album": album(item.album),
+                "library": item.library,
+            }
+            for item in page.songs
+        ],
+        "sizes": sizes,
+    }
+
+
 def drive(item: Drive) -> dict:
     return {
         "id": item.id,
@@ -120,6 +155,7 @@ def contents(watched: Player) -> dict:
             {
                 "id": album_id,
                 "key": album_id.partition("/")[2],
+                "kind": "album",
                 "title": entry.title,
                 "artist": entry.artist,
                 "cover": entry.cover,
@@ -137,6 +173,28 @@ def contents(watched: Player) -> dict:
             }
             for album_id, entry in list(watched.shelf.albums.items())
         ],
+        "playlists": [
+            {
+                "id": playlist_id,
+                "key": playlist_id.partition("/playlist/")[2],
+                "kind": "playlist",
+                "title": entry.title,
+                "cover": entry.cover,
+                "colors": entry.colors,
+                "size": entry.size,
+                "smart": entry.smart,
+                "songs": [
+                    {
+                        "key": key,
+                        "title": s.title or s.file.rpartition(".")[0],
+                        "number": s.number,
+                        "size": s.size,
+                    }
+                    for key, s in entry.in_order()
+                ],
+            }
+            for playlist_id, entry in list(watched.shelf.playlists.items())
+        ],
         "others": [
             {"folder": folder, "size": sum(s["size"] for s in songs), "songs": songs}
             for folder, songs in folders.items()
@@ -148,6 +206,7 @@ def shelf(watched: Player) -> dict:
     return {
         album_id: {
             "key": album_id.partition("/")[2],
+            "kind": "album",
             "title": entry.title,
             "artist": entry.artist,
             "year": entry.year,
@@ -157,6 +216,19 @@ def shelf(watched: Player) -> dict:
             "songs": {key: s.format for key, s in list(entry.songs.items())},
         }
         for album_id, entry in list(watched.shelf.albums.items())
+    } | {
+        playlist_id: {
+            "key": playlist_id.partition("/playlist/")[2],
+            "kind": "playlist",
+            "title": entry.title,
+            "artist": "",
+            "year": None,
+            "cover": entry.cover,
+            "colors": entry.colors,
+            "size": entry.size,
+            "songs": {key: s.format for key, s in list(entry.songs.items())},
+        }
+        for playlist_id, entry in list(watched.shelf.playlists.items())
     }
 
 
@@ -171,7 +243,7 @@ def _job(queue: CopyQueue, job: Job) -> dict:
     )
     return {
         "id": job.id,
-        "album": album(job.page.album),
+        "album": album(job.page.album) | {"kind": job.kind},
         "state": job.state,
         "progress": round(job.progress, 4),
         "done": sum(s.state == "done" for s in steps),
@@ -181,7 +253,7 @@ def _job(queue: CopyQueue, job: Job) -> dict:
         "bytes": sum(s.recipe.size for s in steps if s.state != "done"),
         "error": error(job.error),
         "songs": {
-            s.song.key: {
+            (s.item or s.song.key): {
                 "state": s.state,
                 "progress": round(s.progress, 3),
                 "error": error(s.error),

@@ -64,9 +64,9 @@ and covers, and it plays from the first song to the last.
 - An older Crate that finds a newer record still reads the albums. A newer Crate
   still reads a record that has no playlists.
 
-## Proposed behaviour, for Gate 1
+## Behaviour, decided at Gate 1
 
-These are proposals. Léon decides.
+Léon approved every proposal below on 2027-01-02, 09:45 America/Toronto.
 
 ### How playlists appear
 
@@ -94,7 +94,7 @@ What every player Crate already supports can do is open a folder and play the
 files in the order of their names, which is also the order in which Crate writes
 them.
 
-Proposed:
+Decided:
 
 1. A playlist lands in `Music/Playlists/<playlist title>/`.
 2. Songs are named `01 Artist - Title.flac`, numbered in playlist order, and
@@ -160,30 +160,21 @@ in Plex do not move files by themselves.
 - **Not checked yet:** Léon's own playlists on the real server, and whether his
   player opens an `.m3u8`. The numbered folder does not depend on that.
 
-## Open questions
+## Questions, answered by Léon at Gate 1
 
-Léon answers these at Gate 1. Each one has a proposed answer.
-
-1. **What lands on the player.** Proposed: a folder `Playlists/<title>/` with
-   numbered files in playlist order, plus `Playlist.m3u8` in that folder.
-   Alternative: copy songs into their album folders and write only an `.m3u8`.
-   That uses less room, and fails on a player that ignores playlists.
-2. **Songs already copied as part of an album.** Proposed: copy them again into
-   the playlist folder. The album stays complete. Alternative: do not copy them
-   again, and rely on the `.m3u8` to point at the album files.
-3. **Smart playlists.** Proposed: show them, and copy the songs that are in the
-   list at that moment. Alternative: ordinary playlists only.
-4. **The same song twice in one playlist.** Proposed: keep both, with two
-   numbers. Alternative: keep the first only.
+1. **What lands on the player.** A folder `Playlists/<title>/` with numbered
+   files in playlist order, plus `Playlist.m3u8` in that folder.
+2. **Songs already copied as part of an album.** Copy them again into the
+   playlist folder. The album stays complete.
+3. **Smart playlists.** Show them, and copy the songs that are in the list at
+   that moment.
+4. **The same song twice in one playlist.** Keep both, with two numbers.
 5. **Copying a playlist that is already on the player, after it changed in
-   Plex.** Proposed: add what is missing, and remove from the playlist folder
-   what is no longer in the list. Alternative: only add, and leave extra songs
-   until someone removes the playlist.
-6. **A song that is not in the chosen music library.** Proposed: skip it, copy
-   the rest, and name the missing song. Alternative: refuse the whole playlist.
-7. **The name of the folder on the player.** Proposed: always `Playlists`.
-   Alternative: `Playlists` or `Listes de lecture`, following the language of
-   Crate at the moment of the copy.
+   Plex.** Add what is missing, and remove from the playlist folder what is no
+   longer in the list. Album copies stay.
+6. **A song that is not in the chosen music library.** Skip it, copy the rest,
+   and name the missing song.
+7. **The name of the folder on the player.** Always `Playlists`.
 
 ## Specialist notes
 
