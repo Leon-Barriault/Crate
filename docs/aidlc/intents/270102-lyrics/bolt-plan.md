@@ -20,9 +20,9 @@ branch. This inception lives on its own docs branch.
 
 ### Goal
 
-A copied song that Plex has lyrics for also has a `.lrc` file of the same name
-on the player. A setting turns that off. Removing the song takes Crate's lyrics
-file with it.
+A copied song that Plex has timed lyrics for also has a `.lrc` file of the same
+name on the player. A setting turns that off. Turning it on later adds missing
+lyrics files. Removing the song takes Crate's lyrics file with it.
 
 ### Acceptance criteria covered
 
@@ -49,9 +49,9 @@ A change to Plex or to the player also needs the matching lines of
 
 ### Demo for Léon
 
-On the laptop: turn the setting on if it is off, copy a song that Plex has
-lyrics for, look at the `.lrc` file on the player, try the player, then remove
-the song and see the lyrics file gone.
+On the laptop: copy a song that Plex has timed lyrics for, look at the `.lrc`
+file on the player, try the player, turn lyrics off and on, then remove the
+song and see the lyrics file gone.
 
 ## Mapping check
 

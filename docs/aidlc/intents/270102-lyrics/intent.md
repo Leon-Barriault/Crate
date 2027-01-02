@@ -22,16 +22,20 @@ the words of a song on that player.
 
 ## Outcome
 
-When a song is copied, and Plex has lyrics for it, the player also has a lyrics
-file with the same name as the song. A setting turns that off. Removing the song
-takes the lyrics file with it.
+When a song is copied, and Plex has timed lyrics for it, the player also has a
+`.lrc` file with the same name as the song. A setting turns that off. Turning
+the setting on later adds missing lyrics files for songs already on the player.
+Removing the song takes the lyrics file with it.
 
 ## In scope
 
-- Ask the user's own Plex server for the lyrics it already has for a song.
-- Write a sidecar `.lrc` file next to each copied song, named like the song.
-- Prefer timed lyrics when Plex has them.
-- A setting to copy lyrics, or not.
+- Ask the user's own Plex server for the lyrics it already has for a song:
+  local sidecar files and LyricFind lyrics that Plex already attached.
+- Write a sidecar `.lrc` file next to each copied song, named like the song,
+  when those lyrics are timed.
+- A setting to copy lyrics, or not. On by default.
+- When the setting is turned on later, add missing `.lrc` files for songs
+  already on the player, without copying those songs again.
 - Count the lyrics files in the room check, and write them down so Crate can
   remove them later.
 - When a song Crate copied is removed, or replaced under another name, its
@@ -47,6 +51,8 @@ takes the lyrics file with it.
 - Fetching lyrics from LyricFind, Musixmatch, or any other service. Crate talks
   to Plex and to the user's server, and to nobody else.
 - Copying `.txt` lyrics as `.txt`. Cheap players look for `.lrc`.
+- Writing a `.lrc` file when Plex only has plain, unsynced lyrics.
+- Embedding lyrics in the song (USLT, Vorbis `LYRICS`, and the like).
 - Playlists, and a signed installer. Those are other intents.
 - Changing lyrics on the server.
 
@@ -130,61 +136,37 @@ The token stays in `X-Plex-Token`. Crate already asks for JSON.
 | Embedded lyrics read from the file Crate downloaded | Possible on this computer, without another service. Lost today when tags are rewritten. |
 | A third-party lyrics site | Out of scope, unless Léon asks for it. |
 
-## Proposed behaviour, until Léon decides
+## Decisions, answered by Léon at Gate 1
 
-These lines are a proposal. Gate 1 is where they become decisions.
+1. **Default of the setting.** Copy lyrics is on. A setting turns it off.
+2. **Which lyrics from Plex.** Local sidecar lyrics and LyricFind lyrics that
+   Plex already has on the server. Crate still talks only to that server.
+3. **On the player.** A sidecar `.lrc` file only. No USLT embedding.
+4. **Plain lyrics.** When Plex only has unsynced text, Crate writes no `.lrc`
+   file.
+5. **Songs already on the player.** When lyrics are turned on later, Crate adds
+   missing `.lrc` files without copying those songs again.
+6. **The player.** Léon's player shows a `.lrc` next to a song.
+7. **The library.** Léon's Plex library already shows lyrics.
+8. **Plex Pass.** Léon has it.
 
-1. A setting **Copy lyrics** is on, unless Léon wants it off.
-2. Crate asks Plex for lyric streams of each song it copies. It prefers a timed
-   `lrc` stream, then a plain stream. Local and LyricFind streams are both
-   used, because both come from the user's server. If Léon wants local files
-   only, LyricFind streams are skipped.
-3. The file on the player is always `.lrc`, UTF-8, next to the song, with the
-   same name. Timed lyrics keep their `[mm:ss.xx]` lines. Plain lyrics are
-   written as lines without times, still in a `.lrc` file, because that is the
-   name cheap players open.
-4. Embedded USLT is not written in the first Bolt. The sidecar file is what the
-   request asked for. Embedding can be a later Bolt if the player needs it.
-5. Missing lyrics never fail the song. The song is copied, and no lyrics file
+## Behaviour after Gate 1
+
+1. A setting **Copy lyrics** is on by default.
+2. Crate asks Plex for lyric streams of each song. It prefers a timed stream.
+   Local and LyricFind streams are both used.
+3. The file on the player is `.lrc`, UTF-8, next to the song, with the same
+   name. Only timed lyrics are written.
+4. Missing lyrics never fail the song. The song is copied, and no lyrics file
    is written.
-6. A lyrics file Crate wrote is Crate's. It is recorded, counted in the room
+5. A lyrics file Crate wrote is Crate's. It is recorded, counted in the room
    check, and removed with the last song that needs its name. A lyrics file
    that was already on the player is left alone, unless a person deletes the
    matching song that Crate did not copy, as today.
-7. Songs already on the player are not copied twice. Lyrics for those songs
-   wait until the song is copied again, unless Léon wants a later pass that
-   only adds missing lyrics.
-8. Turning the setting off leaves lyrics already on the player. The next copy
-   of a song writes no new lyrics file. Removing the song still removes the
-   lyrics file Crate wrote.
-
-## Open questions
-
-Léon needs to answer these at Gate 1. The proposed answer is in italics.
-
-1. **Default of the setting.** Copy lyrics unless the setting is turned off, or
-   leave lyrics off until someone turns them on?
-   *Proposed: on by default, with a setting to turn them off.*
-2. **Which lyrics from Plex.** Local sidecar lyrics only, or also LyricFind
-   lyrics that Plex already has on the server?
-   *Proposed: both, because both come from the user's server. Crate still talks
-   to nobody else.*
-3. **Sidecar `.lrc`, embedded USLT, or both.** Cheap players often want the
-   `.lrc` file. Some players only read lyrics inside the song.
-   *Proposed: sidecar `.lrc` only in this intent. Embedding later, if the real
-   player needs it.*
-4. **Plain lyrics.** When Plex only has unsynced text, write a `.lrc` file
-   without timestamps, or skip that song's lyrics?
-   *Proposed: write the `.lrc` without timestamps.*
-5. **Songs already on the player.** If lyrics are turned on later, should Crate
-   add missing `.lrc` files without copying the songs again?
-   *Proposed: no. Copy the album again, or copy the song again.*
-6. **Does the player show `.lrc` files?** The release check needs a yes or a no
-   on the real player.
-7. **Does the Plex library already show lyrics?** Local files, LyricFind, or
-   neither. That tells the release check what "lyrics arrived" means.
-8. **Plex Pass.** Does the server account have it? Without it, LyricFind
-   streams will not be there.
+6. Songs already on the player are not copied twice. If lyrics are on and the
+   `.lrc` is missing, Crate adds it without copying the song again.
+7. Turning the setting off leaves lyrics already on the player. Removing the
+   song still removes the lyrics file Crate wrote.
 
 ## Specialist notes
 

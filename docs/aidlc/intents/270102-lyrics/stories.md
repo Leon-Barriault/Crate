@@ -6,18 +6,17 @@ Intent: 270102-lyrics
 
 As someone who reads lyrics on the player
 I can copy an album as today
-so that each song that Plex has lyrics for also has a `.lrc` file of the same
-name next to it.
+so that each song that Plex has timed lyrics for also has a `.lrc` file of the
+same name next to it.
 
 ### Acceptance criteria
 
 1. With the setting on, a copied song whose Plex track has a timed lyric stream
    gets `same-name.lrc` in the same folder, UTF-8, with the timed lines Plex
-   sent.
+   sent. Local streams and LyricFind streams both count.
 2. The lyrics file uses the name Crate gave the song on the player, including
    the track number, the disc, and the artist on a compilation.
-3. When Plex has only plain lyrics, the `.lrc` file holds those lines without
-   timestamps, if Gate 1 keeps that proposal.
+3. When Plex has only plain, unsynced lyrics, no `.lrc` file is written.
 4. When Plex has no lyrics, the song is copied and no lyrics file is written.
 5. When fetching lyrics fails, the song is still copied. The page does not treat
    the song as missing.
@@ -29,6 +28,8 @@ name next to it.
    did not write, is not overwritten. The song still copies.
 9. The token stays in a header. A stream key that is not `/library/streams/…`
    is ignored.
+10. When a song is already on the player and lyrics are on, copying again adds
+    a missing `.lrc` without copying the song again.
 
 ### English and French copy
 
@@ -47,17 +48,19 @@ so that Crate copies songs only, as it does today.
 2. The choice is remembered after Crate is closed and opened.
 3. With the setting off, copying writes no lyrics file.
 4. Turning the setting off leaves lyrics files already on the player.
-5. The first value follows Gate 1. The proposal is: on.
+5. The first value is on.
+6. Turning the setting on adds missing `.lrc` files for songs Crate already
+   copied, without copying those songs again.
 
 ### English and French copy
 
 - Setting title, the two choices, and the note under them.
-- Proposed English: **Copy lyrics** / **On** / **Off**. Note: "When Plex has
+- English: **Copy lyrics** / **On** / **Off**. Note: "When Plex has timed
   lyrics, Crate writes a .lrc file next to each song. Many players show those
   lyrics."
-- Proposed Canadian French: **Copier les paroles** / **Oui** / **Non**. Note:
-  « Quand Plex a les paroles, Crate écrit un fichier .lrc à côté de chaque
-  chanson. Beaucoup de baladeurs affichent ces paroles. »
+- Canadian French: **Copier les paroles** / **Oui** / **Non**. Note:
+  « Quand Plex a des paroles synchronisées, Crate écrit un fichier .lrc à côté
+  de chaque chanson. Beaucoup de baladeurs affichent ces paroles. »
 - Guide section in both languages, and a line in `README.md` and
   `README.fr.md`.
 
