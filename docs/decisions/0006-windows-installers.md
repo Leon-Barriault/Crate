@@ -34,8 +34,8 @@ laptop, and too much for everyone else.
 
 ## Consequences
 
-- The installer itself is not signed, so Windows shows a warning. The README and the
-  guide say what to do. A signature is the next step once there is a version to show.
+- The installer of 0.1.0 is not signed, so Windows shows a warning. The README and the
+  guide say what to do. Signing is [decision 0007](0007-signed-installers.md).
 - Where Smart App Control is turned on, Windows blocks what is not signed, and
   [has no exception for a single program](https://support.microsoft.com/windows/smart-app-control-faq-285ea03d-fa88-4d56-882e-6698afdb7003).
   Those people cannot use Crate before it is signed.

@@ -3,6 +3,7 @@
 
     python packaging/windows/build.py 64-bit
     python packaging/windows/build.py 32-bit
+    python packaging/windows/build.py 64-bit --signed-uninstaller
 
 First Crate and a Python of its own go into one folder. Then Inno Setup turns that
 folder into one file. Both downloads have a fixed checksum: a different file stops
@@ -101,19 +102,53 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("kind", choices=PACKAGES)
     parser.add_argument("--inno", help="where ISCC.exe is")
+    parser.add_argument(
+        "--signed-uninstaller",
+        action="store_true",
+        help="build with a signed uninstaller, or write the one that still needs a signature",
+    )
+    parser.add_argument(
+        "--signed-uninstaller-from",
+        help="the signed uninstaller to put back before the second build",
+    )
     options = parser.parse_args()
     inno = find_inno(options.inno)
     folder = ROOT / "build" / options.kind
     assemble(python_package(options.kind), folder)
     compile_modules(folder)
-    subprocess.run(  # noqa: S603 - Inno Setup, with values from this file
-        [inno, "/Qp", f"/DVersion={__version__}", f"/DKind={options.kind}", f"/DFolder={folder}",
-         f"/O{ROOT / 'dist'}", Path(__file__).with_name("crate.iss")],
-        check=True,
-    )  # fmt: skip
+    engines = ROOT / "build" / "uninstaller" / options.kind
+    command = [
+        inno, "/Qp", f"/DVersion={__version__}", f"/DKind={options.kind}", f"/DFolder={folder}",
+        f"/O{ROOT / 'dist'}",
+    ]  # fmt: skip
+    if options.signed_uninstaller or options.signed_uninstaller_from:
+        engines.mkdir(parents=True, exist_ok=True)
+        if options.signed_uninstaller_from:
+            engine = _waiting_for_signature(engines)
+            if engine is None:
+                raise SystemExit("There is no uninstaller waiting for this signature.")
+            shutil.copy2(options.signed_uninstaller_from, engine)
+        command += ["/DSignedUninstaller=yes", f"/DSignedUninstallerDir={engines}"]
+    command.append(Path(__file__).with_name("crate.iss"))
+    compiled = subprocess.run(command, check=False)  # noqa: S603 - Inno Setup, values from this file
+    engine = _waiting_for_signature(engines) if options.signed_uninstaller else None
+    if engine is not None and compiled.returncode == 2 and not options.signed_uninstaller_from:
+        ready = ROOT / "dist" / f"Uninstaller-{options.kind}.exe"
+        ready.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(engine, ready)
+        print(f"{ready.relative_to(ROOT)}: sign this, then build again")
+        return 0
+    if compiled.returncode:
+        raise SystemExit(compiled.returncode)
     (installer,) = (ROOT / "dist").glob(f"*{__version__}-{options.kind}.exe")
     print(f"{installer.relative_to(ROOT)}: {installer.stat().st_size / 2**20:.1f} MB")
     return 0
+
+
+def _waiting_for_signature(folder: Path) -> Path | None:
+    """The uninstaller Inno Setup wrote, when it is still waiting for a signature."""
+    found = sorted(folder.glob("uninst-*.e32"))
+    return found[0] if len(found) == 1 else None
 
 
 if __name__ == "__main__":

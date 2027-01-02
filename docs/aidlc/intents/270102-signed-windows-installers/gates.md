@@ -6,10 +6,15 @@ Times are America/Toronto.
 ## Gate 1: Inception
 
 - Ready for Léon: 2027-01-02, 09:31
-- Decision: approve | request changes
-- Decided at:
-- Notes: Waiting for Léon's answers to the questions in intent.md. No
-  purchase, no account, and no product code before that decision.
+- Decision: approve
+- Decided at: 2027-01-02, 09:44
+- Notes: Try SignPath Foundation first. Azure Artifact Signing stays the
+  fallback if SignPath refuses or takes too long. Do not create an account or
+  submit the application in this work. README and guide, in English and
+  Canadian French, may say that SmartScreen can still warn while the signature
+  is new, and that the publisher shown will be SignPath Foundation. Sign only
+  the installers of a tag. The certificate is SignPath Foundation's. Inno Setup
+  keeps Léon as AppPublisher. Leave out the Microsoft Store.
 
 Approved artifacts:
 

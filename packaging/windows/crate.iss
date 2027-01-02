@@ -14,6 +14,13 @@ AppPublisher=Léon Barriault
 AppPublisherURL=https://github.com/Leon-Barriault/Crate
 AppSupportURL=https://github.com/Leon-Barriault/Crate/issues
 VersionInfoVersion={#Version}
+VersionInfoProductName=Crate
+#ifdef SignedUninstaller
+; The first compile writes the uninstaller and stops, so that it can be signed.
+; The next compile puts that signature into the installer. See build.py.
+SignedUninstaller=yes
+SignedUninstallerDir={#SignedUninstallerDir}
+#endif
 ; For one person, in that person's own folder. No administrator is needed, and
 ; nothing of Windows itself can be changed.
 PrivilegesRequired=lowest

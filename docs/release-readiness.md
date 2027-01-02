@@ -33,3 +33,5 @@ GitHub tries both out on a clean Windows. These need a person and another comput
 | 11 | Download the 64-bit installer on a computer that has never seen Crate, and open it | What Windows says is what the README says. Crate opens |
 | 12 | Do 1 and 3 there | The albums appear, and one arrives on the player |
 | 13 | Open the 32-bit installer on a 32-bit Windows 10, when there is one | Crate opens. Without such a computer, write down that this was not checked |
+| 17 | If this version was signed, open the installer's properties, then install it and open the uninstaller's properties | Both signatures are valid. The publisher is SignPath Foundation. `pythonw.exe` is still signed by the Python Software Foundation |
+| 18 | On a computer with Smart App Control, open the signed 64-bit installer | Crate installs and opens. If there is no such computer, write down that this was not checked |

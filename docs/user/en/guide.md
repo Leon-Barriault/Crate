@@ -103,13 +103,17 @@ album again.
 **A song was not copied.** The line on the right says which song, and why. Press
 the round arrow to try again.
 
-**Windows says that it protected your PC.** Crate is not signed yet, so Windows does
+**Windows says that it protected your PC.** Crate 0.1.0 is not signed, so Windows does
 not know who made it. Choose **More info**, then **Run anyway**. Download Crate only
 from its own page on GitHub.
 
 **Windows blocks it, and there is no Run anyway.** Smart App Control is turned on. It
-lets no unsigned program through, and Crate is not signed yet. Leave that protection
+lets no unsigned program through, and Crate 0.1.0 is not signed. Leave that protection
 as it is, and use Crate on another computer.
+
+**A later installer is signed, and Windows still warns.** The publisher shown will be
+SignPath Foundation. A new signature can still meet SmartScreen until more people have
+opened that file. Download it only from Crate's own page on GitHub.
 
 **Something else.** Crate writes what happened in this file:
 `%LOCALAPPDATA%\Crate\crate.log`. It holds no password and no key.

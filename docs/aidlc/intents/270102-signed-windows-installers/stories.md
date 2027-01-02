@@ -16,8 +16,9 @@ so that Windows can see who made it.
    with the same publisher.
 3. `pythonw.exe` inside the installed folder is still signed by the Python
    Software Foundation.
-4. A signature that is missing, invalid, or without a timestamp stops the
-   release. Nothing unsigned is published under that tag.
+4. When SignPath is configured, a signature that is missing, invalid, or
+   without a timestamp stops the release. Until then, a tag may still publish
+   unsigned installers, so the checks stay green.
 5. The checksums on the release page are those of the signed files.
 
 ### English and French copy
@@ -77,7 +78,7 @@ cannot sign.
 1. The workflow for a tag signs both installers after they have passed the
    unsigned check, then checks the signed files, then publishes them.
 2. A pull request still builds, installs, opens, updates and removes an
-   unsigned installer. It needs no Azure account.
+   unsigned installer. It needs no SignPath account.
 3. The signing identity is not available to a pull request.
 4. The release fails when the tag, the code and the changelog do not agree,
    as it does today.
