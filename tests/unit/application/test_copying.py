@@ -247,6 +247,66 @@ def test_a_finished_album_leaves_the_list_by_itself():
     assert world.queue.jobs() == []
 
 
+TIMED = "[00:01.00]Hello\n[00:02.00]world\n"
+
+
+def test_timed_lyrics_land_next_to_the_song():
+    world = World()
+    world.server.words = {"11": TIMED, "12": "plain words", "13": None}
+    world.copy()
+    assert world.disk["Band/Album/01 Song 1.lrc"] == TIMED
+    assert "Band/Album/02 Song 2.lrc" not in world.disk
+    assert "Band/Album/03 Song 3.lrc" not in world.disk
+    assert world.player.shelf.song("s/1", "11").lyrics == len(TIMED.encode())
+
+
+def test_lyrics_can_be_turned_off():
+    world = World(lyrics=False)
+    world.server.words = {"11": TIMED}
+    world.copy(songs=["11"])
+    assert "Band/Album/01 Song 1.lrc" not in world.disk
+
+
+def test_turning_lyrics_on_fills_songs_already_there():
+    world = World(lyrics=False)
+    world.server.words = {"11": TIMED, "12": TIMED, "13": TIMED}
+    world.copy()
+    assert world.maker.made == ["11", "12", "13"]
+    world.settings.put(lyrics=True)
+    world.queue.fill_lyrics()
+    assert world.disk["Band/Album/02 Song 2.lrc"] == TIMED
+    world.copy()
+    assert world.maker.made == ["11", "12", "13"]
+
+
+def test_a_lyrics_file_of_someone_else_is_not_overwritten():
+    world = World()
+    world.server.words = {"11": TIMED}
+    world.files.disks["p1"] = {"Band/Album/01 Song 1.lrc": "mine"}
+    world.copy(songs=["11"])
+    assert world.disk["Band/Album/01 Song 1.lrc"] == "mine"
+    assert world.player.shelf.song("s/1", "11").lyrics == 0
+
+
+def test_missing_lyrics_do_not_fail_the_song():
+    world = World()
+    world.server.lyrics_fail.add("11")
+    job = world.copy(songs=["11"])
+    assert job.state == "done"
+    assert "Band/Album/01 Song 1.flac" in world.disk
+    assert "Band/Album/01 Song 1.lrc" not in world.disk
+
+
+def test_removing_a_song_takes_the_lyrics_crate_wrote():
+    world = World()
+    world.server.words = {"11": TIMED, "12": TIMED}
+    world.copy(songs=["11", "12"])
+    world.player.remove("s/1", ["11"])
+    assert "Band/Album/01 Song 1.flac" not in world.disk
+    assert "Band/Album/01 Song 1.lrc" not in world.disk
+    assert world.disk["Band/Album/02 Song 2.lrc"] == TIMED
+
+
 def test_the_time_left_is_measured_from_the_last_start():
     world = World()
     job = world.queue.add("1")

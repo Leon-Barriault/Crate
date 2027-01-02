@@ -7,6 +7,7 @@ import threading
 from collections.abc import Callable
 
 from ..domain.errors import CrateError, PlayerAway
+from ..domain.lyrics import beside
 from ..domain.music import Album
 from ..domain.shelf import FoundSong, Shelf, ShelfAlbum, ShelfSong, lyrics_without_a_song
 from ..ports import Drive, Drives, News, PlayerFiles, Settings
@@ -108,8 +109,13 @@ class Player:
         for album_id, album in list(shelf.albums.items()):
             there = {name.casefold() for name in self._files.names(drive, album.folder)}
             for key, song in list(album.songs.items()):
+                path = f"{album.folder}/{song.file}"
                 if song.file.casefold() not in there:
+                    if song.lyrics:
+                        self._files.remove(drive, [beside(path)])
                     shelf.forget(album_id, key)
+                elif song.lyrics and beside(song.file).casefold() not in there:
+                    song.lyrics = 0
         if shelf.to_dict() != before:
             self._files.save(drive, shelf)
 
@@ -201,7 +207,18 @@ class Player:
             keys = list(album.songs) if songs is None else songs
             if not keys or any(key not in album.songs for key in keys):
                 raise CrateError("error_not_found")
-            self._files.remove(drive, [f"{album.folder}/{album.songs[key].file}" for key in keys])
+            leaving = [f"{album.folder}/{album.songs[key].file}" for key in keys]
+            ours = [
+                path for key, path in zip(keys, leaving, strict=True) if album.songs[key].lyrics
+            ]
+            staying = [
+                f"{other.folder}/{song.file}"
+                for other_id, other in self.shelf.albums.items()
+                for song_key, song in other.songs.items()
+                if not (other_id == album_id and song_key in keys)
+            ]
+            staying += [song.path for song in self.others]
+            self._files.remove(drive, [*leaving, *lyrics_without_a_song(ours, staying)])
             for key in keys:
                 self.shelf.forget(album_id, key)
             self.save()

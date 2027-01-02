@@ -51,6 +51,7 @@ This puts Crate in the Start menu. To update, run `git pull` and open Crate agai
 - Copies an album or one song: press the button, or drag the cover onto the
   player.
 - Keeps the original files, FLAC included. A setting turns them into MP3.
+- Copies timed lyrics as a `.lrc` file next to each song. A setting turns that off.
 - Shows everything on the player and the room it takes, and removes albums or
   single songs.
 - Goes on by itself when the player was unplugged in the middle of an album.

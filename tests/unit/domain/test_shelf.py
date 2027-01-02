@@ -40,6 +40,10 @@ def test_forgetting_the_last_song_forgets_the_album():
 
 def test_sizes_add_up():
     assert shelf().size == 150
+    record = shelf()
+    record.albums["s/1"].songs["11"].lyrics = 12
+    assert record.size == 162
+    assert "Band/Album/01 A.lrc" in record.paths()
 
 
 @pytest.mark.parametrize("data", [None, [], "x", {}, {"albums": []}, {"albums": {"1": None}}])

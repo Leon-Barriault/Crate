@@ -107,6 +107,13 @@ def test_an_error_on_a_player_that_is_there_is_its_fault(disk, player, piece, mo
         put(disk, player, piece)
 
 
+def test_lyrics_are_written_as_utf8(disk, player):
+    size = disk.put_text(player, "Band/Album/01 A.lrc", "[00:01.00]Été\n")
+    there = Path(player.root, "Music", "Band", "Album", "01 A.lrc")
+    assert there.read_text(encoding="utf-8") == "[00:01.00]Été\n"
+    assert size == len("[00:01.00]Été\n".encode())
+
+
 def test_removing_takes_empty_folders_along(disk, player, piece):
     put(disk, player, piece)
     put(disk, player, piece, "Band/Other/01 B.flac")

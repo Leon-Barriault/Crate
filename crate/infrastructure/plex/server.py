@@ -12,6 +12,7 @@ from pathlib import Path
 from urllib.parse import quote, urlencode
 
 from ...domain.errors import CrateError, NotSignedIn, ServerAway, Stopped
+from ...domain.lyrics import from_plex, pick_stream, stream_key
 from ...domain.music import Album, AlbumPage, Found, Library, Song, SoundFile
 from ...ports import Progress, ServerCard, Stop
 from .http import Client, Reply
@@ -91,6 +92,35 @@ class PlexServer:
         with self._get("/photo/:/transcode", query) as reply:
             body = reply.read()
             return body if reply.status == 200 and body else None
+
+    def lyrics(self, song: Song) -> str | None:
+        """Timed lyrics Plex already has for this song. None when there are none."""
+        try:
+            details = self._container(f"/library/metadata/{quote(song.key, safe='')}")
+            streams = [
+                stream
+                for media in details["Metadata"][0].get("Media") or []
+                for part in media.get("Part") or []
+                for stream in part.get("Stream") or []
+            ]
+        except (CrateError, KeyError, IndexError, TypeError):
+            return None
+        chosen = pick_stream(streams)
+        key = stream_key(chosen.get("key") if chosen else None)
+        if key is None:
+            return None
+        try:
+            with self._get(key, {}, {}, 20) as reply:
+                body = reply.read()
+                if reply.status != 200 or not body:
+                    return None
+        except (OSError, http.client.HTTPException, CrateError):
+            return None
+        try:
+            text = body.decode("utf-8")
+        except UnicodeDecodeError:
+            text = body.decode("utf-8", "replace")
+        return from_plex(text)
 
     def _quality(self, songs: tuple[Song, ...]) -> str:
         """'FLAC 44.1/16'. The list of songs does not say it, the song does."""

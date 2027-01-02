@@ -88,6 +88,19 @@ class PlayerDisk:
                 raise CrateError("error_player_write")
         return piece.size
 
+    def put_text(self, drive: Drive, path: str, text: str) -> int:
+        """A small text file, such as lyrics. Written whole, then made sure of."""
+        data = text.encode("utf-8")
+        target = _inside(drive, path)
+        with _talking_to(drive, len(data)):
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with target.open("wb") as writing:
+                writing.write(data)
+                _make_sure(writing)
+            if target.stat().st_size != len(data):
+                raise CrateError("error_player_write")
+        return len(data)
+
     def remove(self, drive: Drive, paths: list[str]) -> None:
         """Delete these files, then the folders that are empty because of it."""
         with _talking_to(drive):

@@ -16,6 +16,9 @@ of the intent's `gates.md`.
 | 7 | Click the drawn player. Remove the album, then delete one song that Crate did not copy | Both are gone. Everything else is still there |
 | 8 | Eject | Windows says that the player can be unplugged, or the drive disappears |
 | 9 | Switch to French, and do 3 again | No English is left on the page |
+| 14 | Copy a song that Plex shows timed lyrics for | A `.lrc` file with the same name is next to the song, and the player shows the lyrics |
+| 15 | Turn **Copy lyrics** off, copy another song, then turn it on | The second song has no lyrics file until the setting is on again. Then the file appears without copying the song again |
+| 16 | Remove the song from check 14 | The song and its `.lrc` file are both gone |
 
 If the player does not play FLAC, change the format in the settings to MP3 and
 do 3 to 5 again. Write down which formats this player reads.

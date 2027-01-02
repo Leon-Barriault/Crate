@@ -47,7 +47,7 @@ Songs that Crate copied stay on your server, so you can copy them again.
 Songs that Crate did not copy have a bin too, one by one or for a whole folder.
 Crate cannot bring those back, and a player has no recycle bin. That is why the
 button says **Delete for good**. A lyrics file with the same name goes along with
-its song.
+its song. The same is true of a song Crate copied: its `.lrc` file goes too.
 
 <!-- section: format -->
 ## Choose the format
@@ -55,6 +55,18 @@ its song.
 Crate copies the original files. If your player does not play them, open the
 settings and choose **MP3, 320 kbps**. Then copy the album again. The new songs
 replace the old ones.
+
+<!-- section: lyrics -->
+## Copy lyrics
+
+Crate copies lyrics when Plex has timed lyrics for a song. It writes a `.lrc`
+file next to the song, with the same name. Many players show those lyrics.
+
+If you do not want those files, open the settings and turn **Copy lyrics** off.
+Songs already on the player keep the lyrics files they have. Turn the setting
+on again, and Crate adds the missing files without copying the songs again.
+
+When you remove a song, its lyrics file goes with it.
 
 <!-- section: unplug -->
 ## Unplug the player
