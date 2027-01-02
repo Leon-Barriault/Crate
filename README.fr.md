@@ -24,10 +24,14 @@ baladeur : dans le bon ordre, avec ses titres et sa pochette.
    programme.
 3. Crate s’ouvre. Vous le trouvez ensuite dans le menu Démarrer.
 
-Windows peut dire qu’il a protégé votre ordinateur, parce que Crate n’est pas encore
+Windows peut dire qu’il a protégé votre ordinateur, parce que Crate 0.1.0 n’est pas
 signé. Choisissez **Informations complémentaires**, puis **Exécuter quand même**. Là où
 le Contrôle intelligent des applications est activé, Windows n’offre pas ce choix, et
-Crate ne peut pas encore y être utilisé.
+cette version ne peut pas y être utilisée.
+
+Une version ultérieure doit être signée. L’éditeur que Windows montre sera
+**SignPath Foundation**. Tant que cette signature est nouvelle, Windows peut encore
+avertir. Téléchargez Crate seulement depuis sa propre page sur GitHub.
 
 Pour mettre à jour, ouvrez un programme d’installation plus récent. Pour retirer Crate,
 utilisez la liste des applications installées dans les paramètres de Windows. Le
@@ -93,6 +97,27 @@ anglais.
 | [AGENTS.md](AGENTS.md) | Ce qu’un agent d’IA doit lire avant tout changement |
 | [docs/decisions/](docs/decisions/) | Les décisions durables et leurs raisons |
 | [UNRELEASED.md](UNRELEASED.md), [CHANGELOG.md](CHANGELOG.md) | Ce qui a changé |
+
+## Politique de signature du code
+
+La signature gratuite du code est fournie par SignPath.io, et le certificat est
+fourni par SignPath Foundation.
+
+- Personnes qui proposent et relisent les changements : [Léon Barriault](https://github.com/Leon-Barriault)
+- Personne qui approuve une signature : [Léon Barriault](https://github.com/Leon-Barriault)
+
+Ce programme ne transmet aucune information à un autre système en réseau, sauf
+à la demande de la personne qui l’installe ou l’utilise. Crate parle à Plex et
+au serveur que vous nommez, quand vous vous en servez. La
+[note sur la confidentialité](SECURITY.md) dit ce qui reste sur l’ordinateur.
+
+Seule une étiquette de version sur `main` est signée, et seulement après
+l’approbation de cette demande. Les constructions d’une demande de tirage ne
+sont pas signées.
+
+Les programmes d’installation de 0.1.0 ne sont pas encore signés. SignPath
+Foundation n’a pas accepté le projet, et une signature commence seulement après
+cela.
 
 ## Communauté
 

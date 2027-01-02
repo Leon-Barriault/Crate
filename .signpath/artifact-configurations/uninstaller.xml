@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The uninstaller Inno Setup writes before the installer is finished.
+  GitHub stores the upload as a zip, so the root is zip-file.
+  The engine is Inno Setup's own program. Its product name is not Crate.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="Uninstaller-*-bit.exe">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>
