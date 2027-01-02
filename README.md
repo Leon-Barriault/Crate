@@ -85,6 +85,13 @@ These documents say how Crate is planned, built and released.
 | [docs/decisions/](docs/decisions/) | Lasting decisions and their reasons |
 | [UNRELEASED.md](UNRELEASED.md), [CHANGELOG.md](CHANGELOG.md) | What changed |
 
+## Community
+
+Questions, bugs, and ideas belong in a GitHub issue. Read
+[CONTRIBUTING.md](CONTRIBUTING.md) before a pull request. Everyone taking part
+follows the [Code of Conduct](CODE_OF_CONDUCT.md). Report a security problem in
+private, as [SECURITY.md](SECURITY.md) describes.
+
 ## Licence
 
 [MIT](LICENSE). The typeface is [Figtree](crate/static/fonts/FIGTREE_LICENSE.txt),

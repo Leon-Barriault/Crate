@@ -1,0 +1,106 @@
+name: Bug report
+description: Crate did not do what you expected
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Please leave out Plex tokens, passwords, and the
+        contents of `%LOCALAPPDATA%\Crate`. A security problem belongs in
+        [private vulnerability reporting](https://github.com/Leon-Barriault/Crate/security/advisories/new),
+        not in a public issue.
+
+        The [guide](https://github.com/Leon-Barriault/Crate/blob/main/docs/user/en/guide.md)
+        covers the usual snags: the player must appear as a drive, Plex must be
+        running, and Windows may warn because Crate is not signed yet.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did Crate do, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The shortest path that shows the problem.
+      placeholder: |
+        1. Open Crate
+        2. Plug in the player
+        3. Copy an album
+        4. ...
+    validations:
+      required: true
+  - type: input
+    id: crate-version
+    attributes:
+      label: Crate version
+      description: Shown in Crate, or on the Releases page if you installed from there.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows
+      options:
+        - Windows 11, 64-bit
+        - Windows 10, 64-bit
+        - Windows 10, 32-bit
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How Crate was installed
+      options:
+        - 64-bit installer
+        - 32-bit installer
+        - From the code, with Python
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language of the page
+      options:
+        - English
+        - Canadian French
+    validations:
+      required: true
+  - type: input
+    id: player
+    attributes:
+      label: MP3 player
+      description: The model, and whether Windows shows it as a drive. Players that use MTP are not supported.
+      placeholder: "Example: a player that File Explorer shows as a drive"
+  - type: dropdown
+    id: format
+    attributes:
+      label: Copy format
+      options:
+        - Original files
+        - MP3, 320 kbps
+        - MP3, 192 kbps
+        - Not about copying
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log excerpt
+      description: Crate writes `%LOCALAPPDATA%\Crate\crate.log`. The log holds no password and no key. Paste only the lines around the problem, and still leave out anything private.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: This is not a security vulnerability. Those go through private reporting.
+          required: true

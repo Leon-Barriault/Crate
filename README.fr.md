@@ -92,6 +92,14 @@ anglais.
 | [docs/decisions/](docs/decisions/) | Les décisions durables et leurs raisons |
 | [UNRELEASED.md](UNRELEASED.md), [CHANGELOG.md](CHANGELOG.md) | Ce qui a changé |
 
+## Communauté
+
+Les questions, les bogues et les idées se signalent dans un ticket GitHub.
+Avant une demande de tirage, lisez [CONTRIBUTING.md](CONTRIBUTING.md). Toute
+personne qui participe suit le [code de conduite](CODE_OF_CONDUCT.md). Un
+problème de sécurité se signale en privé, comme l’explique
+[SECURITY.md](SECURITY.md).
+
 ## Licence
 
 [MIT](LICENSE). La police est [Figtree](crate/static/fonts/FIGTREE_LICENSE.txt),
