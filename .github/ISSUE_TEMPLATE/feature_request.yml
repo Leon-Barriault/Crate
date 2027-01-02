@@ -1,0 +1,53 @@
+name: Feature request
+description: Something Crate should do, or do differently
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Crate copies albums from your own Plex server to an MP3 player that
+        Windows shows as a drive. It does not play music, copy playlists, keep
+        the player in sync by itself, or support players that Windows does not
+        show as a drive (MTP).
+
+        A new feature starts with a written intent and Léon's approval before
+        code is written. This form is the place to describe the need.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you trying to do, and where does Crate get in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like Crate to do
+      description: Describe the result, not a particular implementation.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Other ways you have tried
+      description: Including doing it by hand, or with another program.
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language you use Crate in
+      options:
+        - English
+        - Canadian French
+        - Both
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: I understand that a feature still needs agreement before it is built.
+          required: true
