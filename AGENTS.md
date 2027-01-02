@@ -37,6 +37,9 @@ Do not re-litigate these unless the owner explicitly asks to change them.
   [docs/decisions/0006-windows-installers.md](docs/decisions/0006-windows-installers.md).
 - The look is inspired by Plexamp. The name, the icon, and every drawing are
   Crate's own. Do not copy Plexamp's logo or icons.
+- Timed lyrics are copied as a sidecar `.lrc` file, on by default. Plain
+  unsynced lyrics are not written. Owner decision, January 2, 2027. See
+  [docs/aidlc/intents/270102-lyrics/intent.md](docs/aidlc/intents/270102-lyrics/intent.md).
 
 ---
 

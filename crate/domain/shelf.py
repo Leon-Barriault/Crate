@@ -10,6 +10,8 @@ import re
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 
+from .lyrics import beside
+
 VERSION = 1
 _NUMBER = re.compile(r"(?:(\d+)-)?(\d+) ")
 
@@ -20,6 +22,7 @@ class ShelfSong:
     size: int
     format: str
     title: str = ""
+    lyrics: int = 0  # bytes of the .lrc file Crate wrote; 0 when it wrote none
 
     @property
     def number(self) -> str:
@@ -52,7 +55,7 @@ class ShelfAlbum:
 
     @property
     def size(self) -> int:
-        return sum(song.size for song in self.songs.values())
+        return sum(song.size + song.lyrics for song in self.songs.values())
 
     def in_order(self) -> list[tuple[str, ShelfSong]]:
         """The songs as the player lists them: by the name of the file."""
@@ -64,12 +67,16 @@ def lyrics_without_a_song(leaving: Iterable[str], staying: Iterable[str]) -> lis
 
     Players read them from a file with the name of the song.
     """
-    needed = {_lyrics(path).casefold() for path in staying}
-    return [file for path in leaving if (file := _lyrics(path)).casefold() not in needed]
+    needed = {beside(path).casefold() for path in staying}
+    return [file for path in leaving if (file := beside(path)).casefold() not in needed]
 
 
-def _lyrics(path: str) -> str:
-    return f"{path.rpartition('.')[0]}.lrc"
+def _lyrics_size(value: object) -> int:
+    try:
+        size = int(value)  # type: ignore[arg-type]
+    except (TypeError, ValueError):
+        return 0
+    return size if size > 0 else 0
 
 
 def is_safe(path: str) -> bool:
@@ -104,7 +111,13 @@ class Shelf:
             for album in self.albums.values()
             for song in album.songs.values()
         }
-        return songs | ({self.unfinished} if self.unfinished else set())
+        words = {
+            beside(f"{album.folder}/{song.file}")
+            for album in self.albums.values()
+            for song in album.songs.values()
+            if song.lyrics
+        }
+        return songs | words | ({self.unfinished} if self.unfinished else set())
 
     def others(self, found: Iterable[FoundSong]) -> list[FoundSong]:
         """The songs that are not Crate's. A player does not tell capitals apart."""
@@ -160,7 +173,11 @@ class Shelf:
             try:
                 songs = {
                     str(k): ShelfSong(
-                        str(s["file"]), int(s["size"]), str(s["format"]), str(s.get("title", ""))
+                        str(s["file"]),
+                        int(s["size"]),
+                        str(s["format"]),
+                        str(s.get("title", "")),
+                        _lyrics_size(s.get("lyrics")),
                     )
                     for k, s in raw["songs"].items()
                     if is_safe(str(s["file"])) and "/" not in str(s["file"])

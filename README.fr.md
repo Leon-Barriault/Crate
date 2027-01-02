@@ -55,6 +55,8 @@ Crate de nouveau.
 - Copie un album ou une chanson : appuyez sur le bouton, ou glissez la pochette
   sur le baladeur.
 - Garde les fichiers originaux, FLAC compris. Un réglage les convertit en MP3.
+- Copie les paroles synchronisées dans un fichier `.lrc` à côté de chaque
+  chanson. Un réglage permet de ne pas le faire.
 - Montre tout ce qui se trouve sur le baladeur et la place que cela prend, et
   retire des albums ou des chansons.
 - Continue tout seul quand le baladeur a été débranché au milieu d’un album.

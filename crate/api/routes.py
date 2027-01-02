@@ -128,6 +128,12 @@ class Routes:
     def _change_settings(self, body: dict) -> None:
         if "format" in body:
             self._settings.put(format=Format.read(_text(body, "format")).value)
+        if "lyrics" in body:
+            if not isinstance(body["lyrics"], bool):
+                raise CrateError("error_not_found")
+            self._settings.put(lyrics=body["lyrics"])
+            if body["lyrics"]:
+                self._queue.fill_lyrics_later()
         if body.get("language") in LANGUAGES:
             self._settings.put(language=body["language"])
         self.news.tell("status")

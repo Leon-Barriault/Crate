@@ -7,4 +7,7 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ## Unreleased
 
-Nothing yet.
+### Added
+
+- Timed lyrics from Plex are copied as a `.lrc` file next to each song. A
+  setting turns that off.

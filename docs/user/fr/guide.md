@@ -51,7 +51,8 @@ copier de nouveau.
 Les chansons que Crate n’a pas copiées ont aussi une corbeille, une par une ou pour
 un dossier entier. Crate ne peut pas les ramener, et Windows ne les garde pas dans
 sa corbeille. C’est pourquoi le bouton dit **Supprimer pour de bon**. Un fichier de
-paroles qui porte le même nom part avec sa chanson.
+paroles qui porte le même nom part avec sa chanson. C’est aussi vrai d’une
+chanson que Crate a copiée : son fichier `.lrc` part aussi.
 
 <!-- section: format -->
 ## Choisir le format
@@ -59,6 +60,20 @@ paroles qui porte le même nom part avec sa chanson.
 Crate copie les fichiers originaux. Si votre baladeur ne les joue pas, ouvrez les
 réglages et choisissez **MP3, 320 kbit/s**. Copiez ensuite l’album de nouveau. Les
 nouvelles chansons remplacent les anciennes.
+
+<!-- section: lyrics -->
+## Copier les paroles
+
+Crate copie les paroles quand Plex a des paroles synchronisées pour une
+chanson. Il écrit un fichier `.lrc` à côté de la chanson, avec le même nom.
+Beaucoup de baladeurs affichent ces paroles.
+
+Si vous ne voulez pas ces fichiers, ouvrez les réglages et mettez **Copier les
+paroles** à **Non**. Les chansons déjà sur le baladeur gardent leurs fichiers
+de paroles. Remettez le réglage à **Oui**, et Crate ajoute les fichiers
+manquants sans copier les chansons de nouveau.
+
+Quand vous retirez une chanson, son fichier de paroles part avec elle.
 
 <!-- section: unplug -->
 ## Débrancher le baladeur

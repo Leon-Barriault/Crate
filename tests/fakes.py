@@ -89,6 +89,8 @@ class FakeServer:
         self.pages = {page.album.key: page for page in pages}
         self.music = list(libraries)
         self.away = False
+        self.words: dict[str, str | None] = {}
+        self.lyrics_fail: set[str] = set()
 
     def _answer(self, value):
         if self.away:
@@ -109,6 +111,11 @@ class FakeServer:
 
     def picture(self, path, size):
         return self._answer(b"jpeg")
+
+    def lyrics(self, song):
+        if song.key in self.lyrics_fail:
+            raise ServerAway(self.name)
+        return self._answer(self.words.get(song.key))
 
 
 class FakeFinder:
@@ -214,6 +221,11 @@ class FakeFiles:
         self.order.append(path)
         progress(1.0)
         return piece.size
+
+    def put_text(self, drive, path, text):
+        disk = self._disk(drive)
+        disk[path] = text
+        return len(text.encode("utf-8"))
 
     def remove(self, drive, paths):
         disk = self._disk(drive)

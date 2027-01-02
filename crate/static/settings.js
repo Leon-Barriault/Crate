@@ -57,6 +57,34 @@ export function openSettings() {
       option("mp3-192", t("format_192"), t("format_192_more")),
       h("p.note", {}, t("format_note")),
     ),
+    h(
+      "section",
+      {},
+      h("h3", {}, t("lyrics_title")),
+      h(
+        "label.option",
+        {},
+        h("input", {
+          type: "radio",
+          name: "lyrics",
+          checked: status.lyrics !== false,
+          onchange: () => attempt("settings", { lyrics: true }),
+        }),
+        h("span", {}, h("b", {}, t("lyrics_on")), h("small", {}, t("lyrics_on_more"))),
+      ),
+      h(
+        "label.option",
+        {},
+        h("input", {
+          type: "radio",
+          name: "lyrics",
+          checked: status.lyrics === false,
+          onchange: () => attempt("settings", { lyrics: false }),
+        }),
+        h("span", {}, h("b", {}, t("lyrics_off")), h("small", {}, t("lyrics_off_more"))),
+      ),
+      h("p.note", {}, t("lyrics_note")),
+    ),
     libraries,
     h("section", {}, h("h3", {}, t("folder_title")), h("p.note", {}, t("folder_line", { folder }))),
     h(

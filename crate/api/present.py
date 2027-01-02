@@ -34,6 +34,7 @@ def status(session: Session, queue: CopyQueue, language: str | None, version: st
         ],
         "error": error(session.error),
         "format": queue.format.value,
+        "lyrics": queue.lyrics_on,
         "language": language,
         "version": version,
     }

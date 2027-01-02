@@ -49,6 +49,7 @@ class Plex:
     trouble: list[str] = field(default_factory=list)  # what the app should not do
     conversions: list[dict] = field(default_factory=list)
     stopped: list[str] = field(default_factory=list)
+    lyrics: dict[str, dict] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         self._asked = 0
@@ -142,6 +143,19 @@ class Plex:
         }
         if detailed:
             part["Stream"] = [{"streamType": 2, "samplingRate": 44100, "bitDepth": 16}]
+            words = self.lyrics.get(key)
+            if words:
+                part["Stream"].append(
+                    {
+                        "id": int(key) + 50_000,
+                        "key": f"/library/streams/{int(key) + 50_000}",
+                        "streamType": 4,
+                        "codec": words.get("format", "lrc"),
+                        "format": words.get("format", "lrc"),
+                        "timed": 1 if words.get("timed", True) else 0,
+                        "provider": words.get("provider", "com.plexapp.agents.localmedia"),
+                    }
+                )
         song = {
             "ratingKey": key,
             "type": "track",
@@ -269,6 +283,8 @@ class _Handler(BaseHTTPRequestHandler):
             found = plex.find(query.get("url", "").split("/")[3])
             cover = FIXTURES / "covers" / f"{found[0].cover}.jpg" if found else None
             self._send(200, cover.read_bytes(), "image/jpeg") if cover else self._send(404, b"")
+        elif path.startswith("/library/streams/"):
+            self._lyrics(plex, path)
         elif path.startswith("/library/parts/"):
             self._part(plex, path)
         elif path == "/music/:/transcode/universal/decision":
@@ -285,6 +301,23 @@ class _Handler(BaseHTTPRequestHandler):
             size = int(self.headers.get("X-Plex-Container-Size") or 20)
             body = plex.library(path, query, start, size)
             self._json({"MediaContainer": body}) if body else self._send(404, b"")
+
+    def _lyrics(self, plex: Plex, path: str) -> None:
+        try:
+            ident = int(path.removeprefix("/library/streams/").partition(".")[0])
+        except ValueError:
+            self._send(404, b"")
+            return
+        key = str(ident - 50_000)
+        words = plex.lyrics.get(key)
+        if not words:
+            self._send(404, b"")
+            return
+        body = words["body"]
+        if words.get("json"):
+            self._send(200, body.encode("utf-8"), "application/json")
+        else:
+            self._send(200, body.encode("utf-8"), "text/plain; charset=utf-8")
 
     def _part(self, plex: Plex, path: str) -> None:
         found = plex.find(path.split("/")[3])
