@@ -194,22 +194,18 @@ Signing action requires.
 
 ## Questions, for Gate 1
 
-1. **Which signing service.** Proposed: Azure Artifact Signing, Basic,
-   Public Trust, as an individual in Canada. SignPath Foundation stays a
-   later try if Léon wants a free signature and is willing to wait for a
-   reputation. A CA certificate is the fallback if Microsoft refuses the
-   identity check.
-2. **What Windows may still say.** Proposed: sign, and tell people in both
-   languages that a new signature can still meet a SmartScreen warning, with
-   the publisher's name, until reputation builds. Smart App Control is the
-   block that a signature is meant to lift.
-3. **When to sign.** Proposed: only the installers of a tag. Pull-request
-   builds stay unsigned.
-4. **The name on the certificate.** Proposed: Léon's legal name, as
-   Microsoft takes it from the Azure billing account. The installer already
-   names him as publisher.
-5. **The Microsoft Store.** Proposed: leave it out. The Store was already
-   out of scope for the installers.
+Léon answered on 2027-01-02, 09:44. See [gates.md](gates.md).
+
+1. **Which signing service.** Try SignPath Foundation first. Azure Artifact
+   Signing stays the fallback if SignPath refuses or takes too long.
+2. **What Windows may still say.** The README and the guide, in English and
+   Canadian French, may say that SmartScreen can still warn while the
+   signature is new. The publisher shown will be SignPath Foundation.
+3. **When to sign.** Only the installers of a tag. Pull-request builds stay
+   unsigned.
+4. **The name on the certificate.** Whatever SignPath Foundation requires.
+   Inno Setup keeps Léon as `AppPublisher`.
+5. **The Microsoft Store.** Leave it out.
 
 ## Specialist notes
 

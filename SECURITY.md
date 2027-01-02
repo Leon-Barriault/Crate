@@ -75,3 +75,24 @@ deleted only when a person picked it and confirmed, and only when Crate found
 it as a song in the music folder. Crate never leaves the music folder.
 
 These rules are listed as security invariants in [AGENTS.md](AGENTS.md).
+
+## Privacy
+
+This program will not transfer any information to other networked systems unless
+specifically requested by the user or the person installing or operating it.
+
+Crate talks to Plex, and to the Plex server you use, when you sign in, browse,
+or copy. It talks to nobody else. The page loads nothing from the internet.
+The sign-in stays on this computer, as the section above describes.
+
+## Code signing policy
+
+Free code signing is provided by SignPath.io, and the certificate is provided by
+SignPath Foundation.
+
+- Committers and reviewers: [Léon Barriault](https://github.com/Leon-Barriault)
+- Approvers: [Léon Barriault](https://github.com/Leon-Barriault)
+
+Only a tag on `main` is offered for signing, and each signing request is
+approved by hand. A pull request is not signed. The privacy sentence above is
+part of this policy.

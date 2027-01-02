@@ -57,3 +57,12 @@ def test_a_missing_inno_setup_is_explained(monkeypatch, tmp_path):
     there.touch()
     assert builder.find_inno(None) == there
     assert builder.find_inno(str(there)) == there
+
+
+def test_one_uninstaller_can_wait_for_a_signature(tmp_path):
+    assert builder._waiting_for_signature(tmp_path) is None
+    engine = tmp_path / "uninst-7.1.1-abcd.e32"
+    engine.touch()
+    assert builder._waiting_for_signature(tmp_path) == engine
+    (tmp_path / "uninst-7.1.1-efgh.e32").touch()
+    assert builder._waiting_for_signature(tmp_path) is None

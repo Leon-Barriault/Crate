@@ -23,9 +23,13 @@ in the right order, with its names and its cover.
 2. Open it, and press **Install**. It needs no administrator and nothing else.
 3. Crate opens. From now on it is in the Start menu.
 
-Windows may say that it protected your PC, because Crate is not signed yet. Choose
+Windows may say that it protected your PC, because Crate 0.1.0 is not signed. Choose
 **More info**, then **Run anyway**. Where Smart App Control is turned on, Windows
-offers no such choice, and Crate cannot be used there yet.
+offers no such choice, and that version cannot be used there.
+
+A later version is meant to be signed. The publisher Windows shows will be
+**SignPath Foundation**. While that signature is new, Windows may still warn.
+Download Crate only from its own page on GitHub.
 
 To update, open a newer installer. To remove Crate, use the list of installed apps in
 the settings of Windows. The [guide](docs/user/en/guide.md) explains the rest in plain
@@ -84,6 +88,25 @@ These documents say how Crate is planned, built and released.
 | [AGENTS.md](AGENTS.md) | What an AI agent must read before changing anything |
 | [docs/decisions/](docs/decisions/) | Lasting decisions and their reasons |
 | [UNRELEASED.md](UNRELEASED.md), [CHANGELOG.md](CHANGELOG.md) | What changed |
+
+## Code signing policy
+
+Free code signing is provided by SignPath.io, and the certificate is provided by
+SignPath Foundation.
+
+- Committers and reviewers: [Léon Barriault](https://github.com/Leon-Barriault)
+- Approvers: [Léon Barriault](https://github.com/Leon-Barriault)
+
+This program will not transfer any information to other networked systems unless
+specifically requested by the user or the person installing or operating it.
+Crate talks to Plex and to the server you name, when you use it. The
+[privacy note](SECURITY.md) says what stays on the computer.
+
+Only a tag on `main` is signed, and only after that signing request is approved.
+The builds of a pull request are not signed.
+
+The installers of 0.1.0 are not signed yet. SignPath Foundation has not accepted
+the project, and a signature starts only after that.
 
 ## Community
 

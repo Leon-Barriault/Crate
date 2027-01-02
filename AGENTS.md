@@ -35,6 +35,9 @@ Do not re-litigate these unless the owner explicitly asks to change them.
 - There are two installers, for 64-bit and 32-bit Windows. The first version is not
   signed. Owner decision, December 26, 2026. See
   [docs/decisions/0006-windows-installers.md](docs/decisions/0006-windows-installers.md).
+- Ask SignPath Foundation to sign the installers of a tag. Azure Artifact Signing
+  is the fallback. Owner decision, January 2, 2027. See
+  [docs/decisions/0007-signed-installers.md](docs/decisions/0007-signed-installers.md).
 - The look is inspired by Plexamp. The name, the icon, and every drawing are
   Crate's own. Do not copy Plexamp's logo or icons.
 

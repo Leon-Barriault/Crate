@@ -7,4 +7,8 @@ tagged on `main`, then leave a fresh `Unreleased` heading behind.
 
 ## Unreleased
 
-Nothing yet.
+### Added
+
+- A path to sign the installers of a tag with SignPath Foundation, once that
+  project is accepted. Pull requests stay unsigned. The installers of 0.1.0
+  stay unsigned.

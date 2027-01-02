@@ -73,6 +73,16 @@ def install(installer: Path) -> int:
     return code
 
 
+def signature(path: Path, publisher: str) -> None:
+    """The file is signed, and Windows trusts that signature."""
+    found = answer_of(
+        "powershell", "-NoProfile", "-Command",
+        f"$s = Get-AuthenticodeSignature '{path}';"
+        "\"$($s.Status) $($s.SignerCertificate.Subject)\"",
+    )  # fmt: skip
+    check(found.startswith("Valid") and publisher in found, f"{path.name}: {found}")
+
+
 def answer_of(program: Path | str, *arguments: str) -> str:
     return subprocess.run(  # noqa: S603
         [program, *arguments], capture_output=True, text=True, timeout=120, check=True
@@ -214,6 +224,10 @@ def main(installer: Path) -> int:
             "\"$($s.Status) $($s.SignerCertificate.Subject)\"",
         )  # fmt: skip
         check(signer.startswith("Valid") and "Python Software Foundation" in signer, signer)
+        if os.environ.get("CRATE_SIGNED") == "1":
+            signature(installer, "SignPath Foundation")
+            signature(APP / "unins000.exe", "SignPath Foundation")
+            print("ok   the installer and the uninstaller are signed by SignPath Foundation")
         print("ok   it installs, with a Python that is signed by its makers")
 
         crate = Crate()

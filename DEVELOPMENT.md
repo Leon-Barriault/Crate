@@ -61,6 +61,13 @@ python packaging\windows\build.py 64-bit
 The result is in `dist\`. `packaging\windows\check_installer.py` installs, opens,
 updates and removes it. Run that only on a computer without Crate.
 
+A tag asks SignPath Foundation to sign, and only when `SIGNPATH_API_TOKEN` and
+the SignPath names are set on the repository. The uninstaller is signed first,
+then the installer is built again around that signature, then the installer is
+signed. Without those values the tag stays unsigned, and the checks stay green.
+A pull request never signs. See
+[docs/decisions/0007-signed-installers.md](docs/decisions/0007-signed-installers.md).
+
 `packaging/windows/draw_background.py` draws the background again after a change to
 the drawing of the player.
 
